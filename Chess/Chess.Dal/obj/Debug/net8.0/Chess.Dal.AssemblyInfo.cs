@@ -14,7 +14,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("Chess.Dal")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+991514fb34595f74f9e065061df44423782372bb")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+2009f587563a5e4ef66918ee6b71de5eed941bf7")]
 [assembly: System.Reflection.AssemblyProductAttribute("Chess.Dal")]
 [assembly: System.Reflection.AssemblyTitleAttribute("Chess.Dal")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

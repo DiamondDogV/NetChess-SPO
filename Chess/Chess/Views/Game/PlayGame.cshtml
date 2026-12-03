@@ -20,16 +20,15 @@
         display: grid !important;
         grid-template-columns: repeat(8, 60px) !important;
         grid-template-rows: repeat(8, 60px) !important;
-
         width: 480px !important;
         height: 480px !important;
-
         box-sizing: content-box !important;
         border: 4px solid #222 !important;
         margin: 20px auto !important;
         background-color: #000;
         box-shadow: 0 10px 30px rgba(0,0,0,0.5);
     }
+
     .cell {
         display: flex !important;
         justify-content: center !important;
@@ -40,15 +39,11 @@
         width: 60px !important;
         height: 60px !important;
         box-sizing: border-box !important;
+        position: relative;
     }
 
-    .cell-light {
-        background-color: #f0d9b5 !important;
-    }
-
-    .cell-dark {
-        background-color: #b58863 !important;
-    }
+    .cell-light { background-color: #f0d9b5 !important; }
+    .cell-dark  { background-color: #b58863 !important; }
 
     .piece-white {
         color: #ffffff !important;
@@ -58,6 +53,33 @@
     .piece-black {
         color: #000000 !important;
         text-shadow: 1px 1px 0 #fff, -1px -1px 0 #fff, 1px -1px 0 #fff, -1px 1px 0 #fff !important;
+    }
+
+    /* Подсветка выбранной клетки */
+    .cell-selected::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        box-shadow: inset 0 0 0 4px rgba(52, 152, 219, 0.95);
+        pointer-events: none;
+    }
+
+    /* Ход (пустая клетка) — зелёный */
+    .cell-move::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        box-shadow: inset 0 0 0 4px rgba(46, 204, 113, 0.85);
+        pointer-events: none;
+    }
+
+    /* Съедение (вражеская фигура) — красный */
+    .cell-beat::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        box-shadow: inset 0 0 0 4px rgba(231, 76, 60, 0.95);
+        pointer-events: none;
     }
 
     .info-panel {
@@ -106,6 +128,12 @@
     let boardState = null;
     let isMyTurn = false;
     let isFlipped = !MY_INITIAL_WHITE;
+
+    function clearHighlights() {
+        document.querySelectorAll('.cell').forEach(c => {
+            c.classList.remove('cell-selected', 'cell-move', 'cell-beat');
+        });
+    }
 
     function renderBoard(state) {
         if (!state || state.length < 256) {
@@ -166,44 +194,65 @@
         }
     }
 
+    /**
+     * moves: List<List<int>> — каждый элемент: [x, y, type]
+     * type: 1 = Move (пустая клетка), 2 = Beat (вражеская фигура)
+     */
     function highlightMoves(moves) {
-        document.querySelectorAll('.cell').forEach(c => c.style.boxShadow = 'none');
+        clearHighlights();
         moves.forEach(m => {
-            const cell = document.getElementById(`cell-${m[1]}-${m[0]}`);
-            if (cell) cell.style.boxShadow = 'inset 0 0 0 4px rgba(0,255,0,0.7)';
+            const x = m[0], y = m[1], type = m[2];
+            const cell = document.getElementById(`cell-${y}-${x}`);
+            if (!cell) return;
+            if (type === 2) cell.classList.add('cell-beat');
+            else            cell.classList.add('cell-move');
         });
     }
 
+    function highlightSelected(row, col) {
+        const cell = document.getElementById(`cell-${row}-${col}`);
+        if (cell) cell.classList.add('cell-selected');
+    }
+
     async function onCellClick(row, col) {
-        if (!isMyTurn) { alert('Сейчас не ваш ход'); return; }
+        if (!isMyTurn) {
+            alert('Сейчас не ваш ход');
+            return;
+        }
 
         if (selectedPiece) {
+            // Повторный клик по той же клетке — снять выделение
             if (selectedPiece.row === row && selectedPiece.col === col) {
                 selectedPiece = null;
-                highlightMoves([]);
+                clearHighlights();
                 return;
             }
+
             try {
                 await connection.invoke('MakeMove', {
                     token: ROOM_TOKEN,
-                    fromX: selectedPiece.col, fromY: selectedPiece.row,
-                    toX: col, toY: row
+                    fromX: selectedPiece.col,
+                    fromY: selectedPiece.row,
+                    toX: col,
+                    toY: row
                 });
                 selectedPiece = null;
-                highlightMoves([]);
+                clearHighlights();
             } catch (err) {
                 alert('Ошибка хода: ' + err.message);
                 selectedPiece = null;
-                highlightMoves([]);
+                clearHighlights();
             }
         } else {
             try {
                 const res = await connection.invoke('SelectPiece', {
                     token: ROOM_TOKEN,
-                    fromX: col, fromY: row
+                    fromX: col,
+                    fromY: row
                 });
                 selectedPiece = { row, col };
                 highlightMoves(res.moves || []);
+                highlightSelected(row, col);
             } catch (err) {
                 alert('Ошибка выбора: ' + err.message);
             }
@@ -221,7 +270,9 @@
         });
 
         connection.on('MoveMade', m => {
+            selectedPiece = null;
             renderBoard(m.boardState);
+            clearHighlights();
             isMyTurn = (m.isWhiteTurn && myColor === 'w') || (!m.isWhiteTurn && myColor === 'b');
             updateTurnIndicator();
             if (m.isMate) {

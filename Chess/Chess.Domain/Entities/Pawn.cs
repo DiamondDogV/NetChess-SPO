@@ -81,10 +81,13 @@ namespace Chess.Domain.Entities
 
         public bool CanBeat(in IChess[,] matrix, Point to)
         {
+            if (matrix[to.Y, to.X].ChessType == CMT.None || matrix[to.Y, to.X].IsMy)
+                return false;
+
             int direction = IsBlack ? 1 : -1;
             if (to.Y == Position.Y + direction && (to.X == Position.X - 1 || to.X == Position.X + 1))
             {
-                if (matrix[to.Y, to.X].ChessType != CMT.None && matrix[to.Y, to.X].IsBlack != IsBlack)
+                if (matrix[to.Y, to.X].IsBlack != IsBlack)
                     return true;
             }
             return false;

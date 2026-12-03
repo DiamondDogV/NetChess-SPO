@@ -74,6 +74,9 @@ namespace Chess.Domain.Entities
 
         public bool CanBeat(in IChess[,] matrix, Point to)
         {
+            if (matrix[to.Y, to.X].ChessType == CMT.None || matrix[to.Y, to.X].IsMy)
+                return false;
+
             King king = FindMyKing(matrix);
             if (((Position.X + 1) == to.X && Position.Y - 2 == to.Y) ||
                 ((Position.X - 1) == to.X && Position.Y - 2 == to.Y) ||

@@ -132,14 +132,17 @@ namespace Chess.Domain.Entities
 
         public bool CanBeat(in IChess[,] matrix, Point to)
         {
+            if (matrix[to.Y, to.X].ChessType == CMT.None || matrix[to.Y, to.X].IsMy)
+                return false;
+
             if ((Position.Y - 1 == to.Y) && (Position.X - 1 == to.X) ||
-              (Position.Y - 1 == to.Y) && (Position.X == to.X) ||
-              (Position.Y - 1 == to.Y) && (Position.X + 1 == to.X) ||
-              (Position.Y + 1 == to.Y) && (Position.X - 1 == to.X) ||
-              (Position.Y + 1 == to.Y) && (Position.X == to.X) ||
-              (Position.Y + 1 == to.Y) && (Position.X + 1 == to.X) ||
-              (Position.Y == to.Y) && (Position.X - 1 == to.X) ||
-              (Position.Y == to.Y) && (Position.X + 1 == to.X))
+                (Position.Y - 1 == to.Y) && (Position.X == to.X) ||
+                (Position.Y - 1 == to.Y) && (Position.X + 1 == to.X) ||
+                (Position.Y + 1 == to.Y) && (Position.X - 1 == to.X) ||
+                (Position.Y + 1 == to.Y) && (Position.X == to.X) ||
+                (Position.Y + 1 == to.Y) && (Position.X + 1 == to.X) ||
+                (Position.Y == to.Y) && (Position.X - 1 == to.X) ||
+                (Position.Y == to.Y) && (Position.X + 1 == to.X))
             {
                 IsFirstMove = false;
                 return (true);
