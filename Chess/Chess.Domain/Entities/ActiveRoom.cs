@@ -31,7 +31,8 @@ namespace Chess.Domain.Entities
         public string? WhiteConnectionId { get; set; }
         public string? BlackConnectionId { get; set; }
 
-
+        public int? EnPassantX { get; set; }
+        public int? EnPassantY { get; set; }
 
     }
 }

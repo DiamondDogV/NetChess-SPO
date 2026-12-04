@@ -1,11 +1,6 @@
 ﻿using Chess.Domain.Interfaces;
 using System;
-using System.Collections.Generic;
 using System.Drawing;
-using System.Linq;
-using System.Net.NetworkInformation;
-using System.Text;
-using System.Threading.Tasks;
 using static Chess.Domain.Enums.Enums;
 
 namespace Chess.Domain.Entities
@@ -14,7 +9,6 @@ namespace Chess.Domain.Entities
     {
         public CMT ChessType { get; set; } = CMT.King;
         public bool IsBlack { get; set; }
-
         public byte Price { get; set; } = 0;
         public bool IsCanJump { get; set; } = false;
         public Point Position { get; set; }
@@ -29,57 +23,12 @@ namespace Chess.Domain.Entities
             IsMy = isMy;
         }
 
-        public bool CanMakeRokir(in IChess[,] matrix, Point to)
-        {
-            if (IsFirstMove && (matrix[to.Y, to.X] as Roock)?.IsFirstMove == true)
-            {
-                if (Position.X - to.X <= 0)
-                {
-                    if (matrix[Position.Y, Position.X + 1].ChessType == CMT.None
-                        && matrix[Position.Y, Position.X + 2].ChessType == CMT.None)
-                    {
-                        return true;
-                    }
-                }
-                else
-                {
-                    if (matrix[Position.Y, Position.X - 3].ChessType == CMT.None && matrix[Position.Y, Position.X - 1].ChessType == CMT.None
-                       && matrix[Position.Y, Position.X - 2].ChessType == CMT.None)
-                    {
-                        return true;
-                    }
-                }
-            }
-            return false;
-        }
-
         public bool CheckStillExist(in IChess[,] matrix, Point emulation)
         {
             int targetX = (emulation.X != -1) ? emulation.X : Position.X;
             int targetY = (emulation.Y != -1) ? emulation.Y : Position.Y;
             Point targetPoint = new Point(targetX, targetY);
 
-            /*using (FileStream file = new("debug", FileMode.OpenOrCreate, FileAccess.ReadWrite))
-            {
-                using (StreamWriter wr = new(file))
-                {
-                    for (int i = 0; i < 8; i++)
-                    {
-                        for (int j = 0; j < 8; j++)
-                        {
-                            matrix[i, j].Position = new Point(j, i);
-                            if (matrix[i, j].ChessType != CMT.None && !matrix[i, j].IsMy)
-                            {
-                                wr.Write("[" + i + " " + j + " " + matrix[i, j].ChessType + "]");
-                            }
-                            else
-                                wr.Write("[]");
-                        }
-                        wr.Write("\n");
-                    }
-
-                }
-            }*/
             for (int i = 0; i < 8; i++)
             {
                 for (int j = 0; j < 8; j++)
@@ -96,6 +45,7 @@ namespace Chess.Domain.Entities
             }
             return true;
         }
+
         void CheckMove(int Y, int X, ref MovesType[,] movesMatrix, in IChess[,] matrix, King king)
         {
             if (Y >= 0 && Y <= 7 && X >= 0 && X <= 7)
@@ -105,7 +55,45 @@ namespace Chess.Domain.Entities
                      MovesType.Beat : MovesType.None;
             }
         }
-        public void ShowMoves(in IChess[,] matrix, out MovesType[,] movesMatrix)
+
+        public bool CanMakeRokir(in IChess[,] matrix, Point to)
+        {
+            if (to.X == 7 && Position.Y == to.Y)
+            {
+                if (IsFirstMove && matrix[Position.Y, 7] is Roock rook && rook.IsFirstMove)
+                {
+                    if (matrix[Position.Y, 5].ChessType == CMT.None && matrix[Position.Y, 6].ChessType == CMT.None)
+                    {
+                        if (CheckStillExist(matrix, new Point(-1, -1)) &&
+                            CheckStillExist(matrix, new Point(5, Position.Y)) &&
+                            CheckStillExist(matrix, new Point(6, Position.Y)))
+                        {
+                            return true;
+                        }
+                    }
+                }
+            }
+            else if (to.X == 0 && Position.Y == to.Y)
+            {
+                if (IsFirstMove && matrix[Position.Y, 0] is Roock rook && rook.IsFirstMove)
+                {
+                    if (matrix[Position.Y, 1].ChessType == CMT.None &&
+                        matrix[Position.Y, 2].ChessType == CMT.None &&
+                        matrix[Position.Y, 3].ChessType == CMT.None)
+                    {
+                        if (CheckStillExist(matrix, new Point(-1, -1)) &&
+                            CheckStillExist(matrix, new Point(3, Position.Y)) &&
+                            CheckStillExist(matrix, new Point(2, Position.Y)))
+                        {
+                            return true;
+                        }
+                    }
+                }
+            }
+            return false;
+        }
+
+        public void ShowMoves(in IChess[,] matrix, MoveContext context, out MovesType[,] movesMatrix)
         {
             movesMatrix = new MovesType[8, 8];
             CheckMove(Position.Y - 1, Position.X + 1, ref movesMatrix, matrix, this);
@@ -119,13 +107,11 @@ namespace Chess.Domain.Entities
 
             if (CanMakeRokir(matrix, new Point(7, Position.Y)))
             {
-                movesMatrix[Position.Y, 6] = MovesType.Move; 
-                movesMatrix[Position.Y, 7] = MovesType.Move; 
+                movesMatrix[Position.Y, 7] = MovesType.Move;
             }
 
             if (CanMakeRokir(matrix, new Point(0, Position.Y)))
             {
-                movesMatrix[Position.Y, 2] = MovesType.Move; 
                 movesMatrix[Position.Y, 0] = MovesType.Move;
             }
         }
@@ -147,7 +133,7 @@ namespace Chess.Domain.Entities
             return (false);
         }
 
-        public bool CanMove(in IChess[,] matrix, Point to)
+        public bool CanMove(in IChess[,] matrix, MoveContext context, Point to)
         {
             if ((Position.Y - 1 == to.Y) && (Position.X - 1 == to.X) ||
                (Position.Y - 1 == to.Y) && (Position.X == to.X) ||

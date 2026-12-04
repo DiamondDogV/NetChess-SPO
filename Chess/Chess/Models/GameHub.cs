@@ -187,12 +187,13 @@ namespace Chess.Models
             {
                 var (room, playerIsWhite, _) = await LoadRoomForPlayer(req.Token);
                 if (room == null) throw new HubException("Комната не найдена");
-                if (room.IsMate) throw new HubException("Игра окончена");
+                if (room.IsMate || room.IsDraw) throw new HubException("Игра окончена");
                 if (room.IsWhiteTurn != playerIsWhite) throw new HubException("Сейчас не ваш ход!");
 
                 await using var scope = _scopeFactory.CreateAsyncScope();
                 var games = scope.ServiceProvider.GetRequiredService<IGameService>();
                 var rooms = scope.ServiceProvider.GetRequiredService<IActiveRoomRepository>();
+                var matchService = scope.ServiceProvider.GetRequiredService<IMatchService>();
 
                 var outcome = await games.MakeMoveAsync(room, playerIsWhite, req);
 
@@ -212,22 +213,24 @@ namespace Chess.Models
                     toY = req.ToY,
                     boardState = room.BoardState,
                     isWhiteTurn = room.IsWhiteTurn,
-                    isMate = room.IsMate
+                    isMate = room.IsMate,
+                    isDraw = room.IsDraw
                 });
 
-                await using var scope2 = _scopeFactory.CreateAsyncScope();
-                var matchService = scope2.ServiceProvider.GetRequiredService<IMatchService>();
-                if (room.IsMate)
+                if (room.IsMate || room.IsDraw)
                 {
-                    string winnerColor = playerIsWhite ? "white" : "black";
-                    await _hub.Clients.Group(req.Token).SendAsync("GameOver", new { winner = winnerColor, reason = "mate" });
+                    if (room.IsMate)
+                    {
+                        string winnerColor = playerIsWhite ? "white" : "black";
+                        await _hub.Clients.Group(req.Token).SendAsync("GameOver", new { winner = winnerColor, reason = "mate" });
+                        await matchService.ProcessGameEndAsync(room, isWhiteWinner: playerIsWhite, isFriendly: room.IsFriendly);
+                    }
+                    else if (room.IsDraw)
+                    {
+                        await _hub.Clients.Group(req.Token).SendAsync("GameOver", new { winner = "draw", reason = "insufficient_material" });
 
-                    await matchService.ProcessGameEndAsync(room, isWhiteWinner: playerIsWhite, isFriendly: room.IsFriendly);
-                }
-                else if (room.IsDraw)
-                {
-                    await _hub.Clients.Group(req.Token).SendAsync("GameOver", new { winner = "draw", reason = "stalemate" });
-                    await matchService.ProcessGameEndAsync(room, isWhiteWinner: false, isFriendly: true);
+                        await matchService.ProcessGameEndAsync(room, isWhiteWinner: false, isFriendly: true);
+                    }
                 }
             }
             catch (HubException)

@@ -16,20 +16,66 @@ namespace Chess.Service.Implementations
             ApplyIsMy(board, playerIsWhite);
 
             if (!IsInside(req.FromX, req.FromY))
-                return Task.FromResult(new SelectOutcome { Success = false, Error = null }); 
+                return Task.FromResult(new SelectOutcome { Success = false, Error = null });
 
             var piece = board[req.FromY, req.FromX];
-            if (piece.ChessType == CMT.None)
-                return Task.FromResult(new SelectOutcome { Success = false, Error = null });
-            if (!piece.IsMy)
+            if (piece.ChessType == CMT.None || !piece.IsMy)
                 return Task.FromResult(new SelectOutcome { Success = false, Error = null });
 
-            piece.ShowMoves(in board, out MovesType[,] movesMatrix);
-            return Task.FromResult(new SelectOutcome
+            // Создаем контекст для En Passant
+            var context = new MoveContext();
+            if (room.EnPassantX.HasValue && room.EnPassantY.HasValue)
+                context.EnPassantTarget = new Point(room.EnPassantX.Value, room.EnPassantY.Value);
+
+            piece.Position = new Point(req.FromX, req.FromY);
+            piece.ShowMoves(in board, context, out MovesType[,] rawMoves);
+
+            var validMoves = new List<List<int>>();
+            var myKing = ChessHelper.FindMyKing(board);
+
+            for (int y = 0; y < 8; y++)
             {
-                Success = true,
-                Moves = ConvertMovesToJson(movesMatrix)
-            });
+                for (int x = 0; x < 8; x++)
+                {
+                    if (rawMoves[y, x] != MovesType.None)
+                    {
+                        if (myKing == null)
+                        {
+                            validMoves.Add(new List<int> { x, y, (int)rawMoves[y, x] });
+                            continue;
+                        }
+
+                        IChess[,] simBoard = new IChess[8, 8];
+                        ChessHelper.CopyMatrix(board, ref simBoard);
+
+                        for (int sy = 0; sy < 8; sy++)
+                            for (int sx = 0; sx < 8; sx++)
+                                if (simBoard[sy, sx].ChessType != CMT.None)
+                                    simBoard[sy, sx].Position = new Point(sx, sy);
+
+                        // Если это En Passant на симуляции, удаляем пешку
+                        if (piece is Pawn && req.FromX != x && board[y, x].ChessType == CMT.None && context.EnPassantTarget.HasValue)
+                        {
+                            var ep = context.EnPassantTarget.Value;
+                            simBoard[ep.Y, ep.X] = new Cell();
+                        }
+
+                        var movedPiece = simBoard[req.FromY, req.FromX];
+                        simBoard[y, x] = movedPiece;
+                        simBoard[y, x].Position = new Point(x, y);
+                        simBoard[req.FromY, req.FromX] = new Cell();
+
+                        var simKing = ChessHelper.FindMyKing(simBoard);
+
+                        if (simKing != null && simKing.CheckStillExist(simBoard, new Point(-1, -1)))
+                        {
+                            validMoves.Add(new List<int> { x, y, (int)rawMoves[y, x] });
+                        }
+                    }
+                }
+            }
+
+            return Task.FromResult(new SelectOutcome { Success = true, Moves = validMoves });
         }
 
         public Task<MoveOutcome> MakeMoveAsync(ActiveRoom room, bool playerIsWhite, MoveRequest req)
@@ -44,13 +90,15 @@ namespace Chess.Service.Implementations
             ApplyIsMy(board, playerIsWhite);
 
             var selected = board[req.FromY, req.FromX];
-            if (selected.ChessType == CMT.None)
-                return Task.FromResult(new MoveOutcome { Success = false, Error = "Пустая клетка" });
-            if (!selected.IsMy)
+            if (selected.ChessType == CMT.None || !selected.IsMy)
                 return Task.FromResult(new MoveOutcome { Success = false, Error = "Это не ваша фигура!" });
 
             var target = new Point(req.ToX, req.ToY);
             var targetPiece = board[req.ToY, req.ToX];
+
+            var context = new MoveContext();
+            if (room.EnPassantX.HasValue && room.EnPassantY.HasValue)
+                context.EnPassantTarget = new Point(room.EnPassantX.Value, room.EnPassantY.Value);
 
             bool isMove = false;
             bool isBeat = false;
@@ -58,25 +106,23 @@ namespace Chess.Service.Implementations
 
             if (selected is King king)
             {
-                if (Math.Abs(req.ToX - req.FromX) == 2 && req.ToY == req.FromY)
+                if ((req.ToX == 0 || req.ToX == 7) && req.ToY == req.FromY)
                 {
-                    if (king.CanMakeRokir(board, target))
+                    Point rookPoint = new Point(req.ToX, req.ToY);
+                    if (board[req.ToY, req.ToX] is Roock && king.CanMakeRokir(board, rookPoint))
                     {
                         isMove = true;
                         isCastling = true;
+                        target = new Point(req.ToX > req.FromX ? 6 : 2, req.FromY);
                     }
                 }
-                else if (Math.Abs(req.ToX - req.FromX) > 2)
+                else if (Math.Abs(req.ToX - req.FromX) == 2 && req.ToY == req.FromY)
                 {
-                    Point rookPoint = new Point(req.ToX, req.ToY);
-                    if (board[req.ToY, req.ToX] is Roock)
+                    if (king.CanMakeRokir(board, new Point(req.ToX > req.FromX ? 7 : 0, req.FromY)))
                     {
-                        if (king.CanMakeRokir(board, rookPoint))
-                        {
-                            isMove = true;
-                            isCastling = true;
-                            target = new Point(req.ToX > req.FromX ? 6 : 2, req.FromY);
-                        }
+                        isMove = true;
+                        isCastling = true;
+                        target = new Point(req.ToX, req.FromY);
                     }
                 }
             }
@@ -85,7 +131,21 @@ namespace Chess.Service.Implementations
             {
                 if (targetPiece.ChessType == CMT.None)
                 {
-                    isMove = selected.CanMove(board, target);
+                    if (selected is Pawn && req.FromX != req.ToX)
+                    {
+                        if (context.EnPassantTarget.HasValue && context.EnPassantTarget.Value.X == req.ToX)
+                        {
+                            isBeat = true;
+                        }
+                        else
+                        {
+                            isMove = false;
+                        }
+                    }
+                    else
+                    {
+                        isMove = selected.CanMove(board, context, target);
+                    }
                 }
                 else if (!targetPiece.IsMy)
                 {
@@ -107,20 +167,9 @@ namespace Chess.Service.Implementations
             if (isCastling)
             {
                 int row = req.FromY;
-                int kingToX, rookFromX, rookToX;
-
-                if (req.ToX > req.FromX)
-                {
-                    kingToX = 6;
-                    rookFromX = 7;
-                    rookToX = 5;
-                }
-                else
-                {
-                    kingToX = 2;
-                    rookFromX = 0;
-                    rookToX = 3;
-                }
+                int kingToX = (req.ToX == 7 || target.X == 6) ? 6 : 2;
+                int rookFromX = (req.ToX == 7 || target.X == 6) ? 7 : 0;
+                int rookToX = (req.ToX == 7 || target.X == 6) ? 5 : 3;
 
                 var rook = board[row, rookFromX];
                 var kingPiece = board[row, req.FromX];
@@ -138,6 +187,15 @@ namespace Chess.Service.Implementations
             }
             else
             {
+                if (isBeat && selected is Pawn && targetPiece.ChessType == CMT.None)
+                {
+                    if (context.EnPassantTarget.HasValue)
+                    {
+                        var ep = context.EnPassantTarget.Value;
+                        board[ep.Y, ep.X] = new Cell();
+                    }
+                }
+
                 selected.Position = target;
                 board[req.ToY, req.ToX] = selected;
                 board[req.FromY, req.FromX] = new Cell();
@@ -145,20 +203,44 @@ namespace Chess.Service.Implementations
 
                 if (selected.ChessType == CMT.Pawn && (req.ToY == 0 || req.ToY == 7))
                 {
-                    board[req.ToY, req.ToX] = new Ferz(selected.IsBlack, target, selected.IsMy, false);
+                    IChess promotedPiece = req.PromotionPiece switch
+                    {
+                        "R" => new Roock(selected.IsBlack, target, selected.IsMy, false),
+                        "B" => new Slon(selected.IsBlack, target, selected.IsMy, false),
+                        "N" => new Knight(selected.IsBlack, target, selected.IsMy, false),
+                        _ => new Ferz(selected.IsBlack, target, selected.IsMy, false)
+                    };
+                    board[req.ToY, req.ToX] = promotedPiece;
                 }
             }
 
             room.BoardState = ChessHelper.Serialize(board);
             room.IsWhiteTurn = !room.IsWhiteTurn;
 
+            if (selected is Pawn && Math.Abs(req.ToY - req.FromY) == 2)
+            {
+                room.EnPassantX = req.ToX;
+                room.EnPassantY = req.ToY;
+            }
+            else
+            {
+                room.EnPassantX = null;
+                room.EnPassantY = null;
+            }
+
             ApplyIsMy(board, !playerIsWhite);
+
             bool isMate = ChessHelper.isMat(board, target);
             room.IsMate = isMate;
 
-            if (!room.IsMate)
+            if (!isMate)
             {
-                room.IsDraw = ChessHelper.isStalemate(in board);
+                room.IsDraw = ChessHelper.isStalemate(board);
+
+                if (!room.IsDraw)
+                {
+                    room.IsDraw = ChessHelper.IsInsufficientMaterial(board);
+                }
             }
 
             return Task.FromResult(new MoveOutcome
@@ -179,16 +261,6 @@ namespace Chess.Service.Implementations
                 for (int x = 0; x < 8; x++)
                     if (board[y, x].ChessType != CMT.None)
                         board[y, x].IsMy = board[y, x].IsBlack != playerIsWhite;
-        }
-
-        private static List<List<int>> ConvertMovesToJson(MovesType[,] moves)
-        {
-            var result = new List<List<int>>();
-            for (int y = 0; y < 8; y++)
-                for (int x = 0; x < 8; x++)
-                    if (moves[y, x] != MovesType.None)
-                        result.Add(new List<int> { x, y, (int)moves[y, x] });
-            return result;
         }
     }
 }

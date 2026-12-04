@@ -25,12 +25,12 @@ namespace Chess.Domain.Entities
             return (false);
         }
 
-        public bool CanMove(in IChess[,] matrix, Point to)
+        public bool CanMove(in IChess[,] matrix, MoveContext context, Point to)
         {
             return false;
         }
 
-        public void ShowMoves(in IChess[,] matrix, out MovesType[,] movesMatrix)
+        public void ShowMoves(in IChess[,] matrix, MoveContext context, out MovesType[,] movesMatrix)
         {
             movesMatrix = new MovesType[8, 8];
         }

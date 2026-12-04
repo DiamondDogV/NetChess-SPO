@@ -1,11 +1,8 @@
 ﻿using Chess.Domain.Entities;
 using Chess.Domain.Interfaces;
 using System;
-using System.Collections.Generic;
 using System.Drawing;
-using System.Linq;
 using System.Text;
-using System.Threading.Tasks;
 using static Chess.Domain.Enums.Enums;
 
 namespace Chess.Domain.Helpers
@@ -42,90 +39,18 @@ namespace Chess.Domain.Helpers
             King myKing = ChessHelper.FindMyKing(matrix);
             if (myKing == null) return false;
 
-            for (int i = 0; i < 8; i++)
-            {
-                for (int j = 0; j < 8; j++)
-                {
-                    if (matrix[i, j] == myKing)
-                    {
-                        myKing.Position = new Point(j, i);
-                        break;
-                    }
-                }
-            }
-
             bool isKingUnderCheckNow = !myKing.CheckStillExist(matrix, new Point(-1, -1));
+            if (!isKingUnderCheckNow) return false;
 
             for (int fromY = 0; fromY < 8; fromY++)
             {
                 for (int fromX = 0; fromX < 8; fromX++)
                 {
                     IChess piece = matrix[fromY, fromX];
-
                     if (piece.ChessType != CMT.None && piece.IsMy)
                     {
                         piece.Position = new Point(fromX, fromY);
-
-                        for (int toY = 0; toY < 8; toY++)
-                        {
-                            for (int toX = 0; toX < 8; toX++)
-                            {
-                                Point targetPoint = new Point(toX, toY);
-                                IChess targetPiece = matrix[toY, toX];
-
-                                bool canMove = (targetPiece.ChessType == CMT.None) && piece.CanMove(matrix, targetPoint);
-                                bool canBeat = (!targetPiece.IsMy && targetPiece.ChessType != CMT.None) && piece.CanBeat(in matrix, targetPoint);
-
-                                if (canMove || canBeat)
-                                {
-                                    IChess[,] simulationBoard = new IChess[8, 8];
-                                    ChessHelper.CopyMatrix(matrix, ref simulationBoard);
-
-                                    for (int y = 0; y < 8; y++)
-                                        for (int x = 0; x < 8; x++)
-                                            if (simulationBoard[y, x].ChessType != CMT.None)
-                                                simulationBoard[y, x].Position = new Point(x, y);
-
-                                    IChess copyOfMyFigure = simulationBoard[fromY, fromX];
-                                    simulationBoard[toY, toX] = copyOfMyFigure;
-                                    simulationBoard[toY, toX].Position = targetPoint;
-                                    simulationBoard[fromY, fromX] = new Cell();
-
-                                    King virtualKing = FindMyKing(simulationBoard);
-                                    if (virtualKing != null)
-                                    {
-                                        if (virtualKing.CheckStillExist(simulationBoard, new Point(-1, -1)))
-                                        {
-                                            return false;
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-
-            return isKingUnderCheckNow;
-        }
-        public static bool isStalemate(in IChess[,] matrix)
-        {
-            King myKing = FindMyKing(matrix);
-            if (myKing == null) return false;
-
-            bool isKingUnderCheckNow = !myKing.CheckStillExist(matrix, new Point(-1, -1));
-            if (isKingUnderCheckNow) return false;
-
-            for (int fromY = 0; fromY < 8; fromY++)
-            {
-                for (int fromX = 0; fromX < 8; fromX++)
-                {
-                    IChess piece = matrix[fromY, fromX];
-
-                    if (piece.ChessType != CMT.None && piece.IsMy)
-                    {
-                        piece.Position = new Point(fromX, fromY);
-                        piece.ShowMoves(in matrix, out MovesType[,] movesMatrix);
+                        piece.ShowMoves(in matrix,null, out MovesType[,] movesMatrix);
 
                         for (int toY = 0; toY < 8; toY++)
                         {
@@ -149,7 +74,7 @@ namespace Chess.Domain.Helpers
                                 King virtualKing = FindMyKing(simulationBoard);
                                 if (virtualKing != null && virtualKing.CheckStillExist(simulationBoard, new Point(-1, -1)))
                                 {
-                                    return false; 
+                                    return false;
                                 }
                             }
                         }
@@ -159,15 +84,98 @@ namespace Chess.Domain.Helpers
             return true;
         }
 
+        public static bool isStalemate(in IChess[,] matrix)
+        {
+            King myKing = FindMyKing(matrix);
+            if (myKing == null) return false;
+
+            bool isKingUnderCheckNow = !myKing.CheckStillExist(matrix, new Point(-1, -1));
+            if (isKingUnderCheckNow) return false;
+
+            for (int fromY = 0; fromY < 8; fromY++)
+            {
+                for (int fromX = 0; fromX < 8; fromX++)
+                {
+                    IChess piece = matrix[fromY, fromX];
+                    if (piece.ChessType != CMT.None && piece.IsMy)
+                    {
+                        piece.Position = new Point(fromX, fromY);
+                        piece.ShowMoves(in matrix, null, out MovesType[,] movesMatrix);
+
+                        for (int toY = 0; toY < 8; toY++)
+                        {
+                            for (int toX = 0; toX < 8; toX++)
+                            {
+                                if (movesMatrix[toY, toX] == MovesType.None) continue;
+
+                                IChess[,] simulationBoard = new IChess[8, 8];
+                                CopyMatrix(matrix, ref simulationBoard);
+
+                                for (int y = 0; y < 8; y++)
+                                    for (int x = 0; x < 8; x++)
+                                        if (simulationBoard[y, x].ChessType != CMT.None)
+                                            simulationBoard[y, x].Position = new Point(x, y);
+
+                                IChess copyOfMyFigure = simulationBoard[fromY, fromX];
+                                simulationBoard[toY, toX] = copyOfMyFigure;
+                                simulationBoard[toY, toX].Position = new Point(toX, toY);
+                                simulationBoard[fromY, fromX] = new Cell();
+
+                                King virtualKing = FindMyKing(simulationBoard);
+                                if (virtualKing != null && virtualKing.CheckStillExist(simulationBoard, new Point(-1, -1)))
+                                {
+                                    return false;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            return true;
+        }
+
+        public static bool IsInsufficientMaterial(in IChess[,] board)
+        {
+            int whitePieces = 0, blackPieces = 0;
+            int whiteKnights = 0, blackKnights = 0;
+            int whiteBishops = 0, blackBishops = 0;
+
+            for (int y = 0; y < 8; y++)
+            {
+                for (int x = 0; x < 8; x++)
+                {
+                    var piece = board[y, x];
+                    if (piece.ChessType == CMT.None || piece.ChessType == CMT.King) continue;
+
+                    if (piece.IsBlack)
+                    {
+                        blackPieces++;
+                        if (piece.ChessType == CMT.Knight) blackKnights++;
+                        if (piece.ChessType == CMT.Slon) blackBishops++;
+                    }
+                    else
+                    {
+                        whitePieces++;
+                        if (piece.ChessType == CMT.Knight) whiteKnights++;
+                        if (piece.ChessType == CMT.Slon) whiteBishops++;
+                    }
+                }
+            }
+
+            if (whitePieces == 0 && blackPieces == 0) return true;
+            if (whitePieces == 0 && blackPieces == 1 && (blackKnights == 1 || blackBishops == 1)) return true;
+            if (blackPieces == 0 && whitePieces == 1 && (whiteKnights == 1 || whiteBishops == 1)) return true;
+
+            return false;
+        }
+
         public static IChess[,] CreateStartBoard()
         {
             var board = new IChess[8, 8];
-
             for (int y = 0; y < 8; y++)
                 for (int x = 0; x < 8; x++)
-                {
                     board[y, x] = new Cell { Position = new Point(x, y) };
-                }
+
             CMT[] backRow = { CMT.Roock, CMT.Knight, CMT.Slon, CMT.Ferz, CMT.King, CMT.Slon, CMT.Knight, CMT.Roock };
 
             for (int x = 0; x < 8; x++)
@@ -175,25 +183,19 @@ namespace Chess.Domain.Helpers
                 board[0, x] = CreatePiece(backRow[x], true, new Point(x, 0), false, true);
                 board[1, x] = CreatePiece(CMT.Pawn, true, new Point(x, 1), false, true);
             }
-
             for (int x = 0; x < 8; x++)
             {
                 board[6, x] = CreatePiece(CMT.Pawn, false, new Point(x, 6), true, true);
                 board[7, x] = CreatePiece(backRow[x], false, new Point(x, 7), true, true);
             }
-
             return board;
         }
 
         public static void CopyMatrix(in IChess[,] matrix, ref IChess[,] matrix2)
         {
             for (int i = 0; i < 8; i++)
-            {
                 for (int j = 0; j < 8; j++)
-                {
                     matrix2[i, j] = GetChess(matrix[i, j].GetType(), matrix[i, j].IsBlack, matrix[i, j].Position, matrix[i, j].IsMy, matrix[i, j].IsFirstMove);
-                }
-            }
         }
 
         public static bool EmulateMoves(in IChess[,] matrix, IChess this_, Point Position, Point to, King king)
@@ -226,7 +228,7 @@ namespace Chess.Domain.Helpers
                 _ => new Cell()
             };
         }
-        
+
         public static string Serialize(IChess[,] board)
         {
             var sb = new StringBuilder(64 * 4);
@@ -283,7 +285,7 @@ namespace Chess.Domain.Helpers
                     if (chunk == "____")
                     {
                         var cell = new Cell();
-                        cell.Position = new System.Drawing.Point(x, y);
+                        cell.Position = new Point(x, y);
                         board[y, x] = cell;
                     }
                     else
@@ -303,7 +305,7 @@ namespace Chess.Domain.Helpers
                             _ => CMT.None
                         };
 
-                        board[y, x] = ChessHelper.CreatePiece(type, isBlack, new System.Drawing.Point(x, y), isMy, isFirstMove);
+                        board[y, x] = ChessHelper.CreatePiece(type, isBlack, new Point(x, y), isMy, isFirstMove);
                     }
                 }
             }

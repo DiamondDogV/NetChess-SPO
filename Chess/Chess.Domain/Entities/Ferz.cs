@@ -30,112 +30,34 @@ namespace Chess.Domain.Entities
             IsMy = isMy;
         }
 
-        public void ShowMoves(in IChess[,] matrix, out MovesType[,] movesMatrix)
+        public void ShowMoves(in IChess[,] matrix, MoveContext context, out MovesType[,] movesMatrix)
         {
             movesMatrix = new MovesType[8, 8];
-            King king = FindMyKing(matrix);
-            for (int i = Position.Y + 1; i < 8; i++)
+
+            int[] dx = { 1, 1, -1, -1, 1, -1, 0, 0 };
+            int[] dy = { 1, -1, 1, -1, 0, 0, 1, -1 };
+
+            for (int dir = 0; dir < 8; dir++)
             {
-                if (matrix[i, Position.X].ChessType != CMT.None)
+                int x = Position.X + dx[dir];
+                int y = Position.Y + dy[dir];
+
+                while (x >= 0 && x < 8 && y >= 0 && y < 8)
                 {
-                    if (!matrix[i, Position.X].IsMy)
-                        movesMatrix[i, Position.X] = MovesType.Beat;
-                    break;
-                }
-                else if (matrix[i, Position.X].ChessType == CMT.None)
-                {
-                    movesMatrix[i, Position.X] = MovesType.Move;
-                }
-            }
-            for (int i = Position.Y - 1; i >= 0; i--)
-            {
-                if (matrix[i, Position.X].ChessType != CMT.None)
-                {
-                    if (!matrix[i, Position.X].IsMy)
-                        movesMatrix[i, Position.X] = MovesType.Beat;
-                    break;
-                }
-                else if (matrix[i, Position.X].ChessType == CMT.None)
-                {
-                    movesMatrix[i, Position.X] = MovesType.Move;
-                }
-            }
-            for (int i = Position.X + 1; i < 8; i++)
-            {
-                if (matrix[Position.Y, i].ChessType != CMT.None)
-                {
-                    if (!matrix[Position.Y, i].IsMy)
-                        movesMatrix[Position.Y, i] = MovesType.Beat;
-                    break;
-                }
-                else if (matrix[Position.Y, i].ChessType == CMT.None)
-                {
-                    movesMatrix[Position.Y, i] = MovesType.Move;
-                }
-            }
-            for (int i = Position.X - 1; i >= 0; i--)
-            {
-                if (matrix[Position.Y, i].ChessType != CMT.None)
-                {
-                    if (!matrix[Position.Y, i].IsMy)
-                        movesMatrix[Position.Y, i] = MovesType.Beat;
-                    break;
-                }
-                else if (matrix[Position.Y, i].ChessType == CMT.None)
-                {
-                    movesMatrix[Position.Y, i] = MovesType.Move;
-                }
-            }
-            for (int i = Position.Y + 1, j = Position.X + 1; i < 8 && j < 8; i++, j++)
-            {
-                if (matrix[i, j].ChessType != CMT.None)
-                {
-                    if (!matrix[i, j].IsMy)
-                        movesMatrix[i, j] = MovesType.Beat;
-                    break;
-                }
-                else if (matrix[i, j].ChessType == CMT.None)
-                {
-                    movesMatrix[i, j] = MovesType.Move;
-                }
-            }
-            for (int i = Position.Y - 1, j = Position.X + 1; i >= 0 && j < 8; i--, j++)
-            {
-                if (matrix[i, j].ChessType != CMT.None)
-                {
-                    if (!matrix[i, j].IsMy)
-                        movesMatrix[i, j] = MovesType.Beat;
-                    break;
-                }
-                else if (matrix[i, j].ChessType == CMT.None)
-                {
-                    movesMatrix[i, j] = MovesType.Move;
-                }
-            }
-            for (int i = Position.Y + 1, j = Position.X - 1; i < 8 && j >= 0; i++, j--)
-            {
-                if (matrix[i, j].ChessType != CMT.None)
-                {
-                    if (!matrix[i, j].IsMy)
-                        movesMatrix[i, j] = MovesType.Beat;
-                    break;
-                }
-                else if (matrix[i, j].ChessType == CMT.None)
-                {
-                    movesMatrix[i, j] = MovesType.Move;
-                }
-            }
-            for (int i = Position.Y - 1, j = Position.X - 1; i >= 0 && j >= 0; i--, j--)
-            {
-                if (matrix[i, j].ChessType != CMT.None)
-                {
-                    if (!matrix[i, j].IsMy)
-                        movesMatrix[i, j] = MovesType.Beat;
-                    break;
-                }
-                else if (matrix[i, j].ChessType == CMT.None)
-                {
-                    movesMatrix[i, j] = MovesType.Move;
+                    if (matrix[y, x].ChessType == CMT.None)
+                    {
+                        movesMatrix[y, x] = MovesType.Move;
+                    }
+                    else
+                    {
+                        if (!matrix[y, x].IsMy)
+                        {
+                            movesMatrix[y, x] = MovesType.Beat; 
+                        }
+                        break;
+                    }
+                    x += dx[dir];
+                    y += dy[dir];
                 }
             }
         }
@@ -223,7 +145,7 @@ namespace Chess.Domain.Entities
             return (false);
         }
 
-        public bool CanMove(in IChess[,] matrix, Point to)
+        public bool CanMove(in IChess[,] matrix, MoveContext context, Point to)
         {
             King king = FindMyKing(matrix);
             bool isBeatMyKing = false, isBeatKing = false;

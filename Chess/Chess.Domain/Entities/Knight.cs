@@ -31,7 +31,7 @@ namespace Chess.Domain.Entities
             IsMy = isMy;
         }
 
-        public bool CanMove(in IChess[,] matrix, Point to)
+        public bool CanMove(in IChess[,] matrix, MoveContext context, Point to)
         {
             King king = FindMyKing(matrix);
             if (((Position.X + 1) == to.X && Position.Y - 2 == to.Y) ||
@@ -58,7 +58,7 @@ namespace Chess.Domain.Entities
             }
         }
 
-        public void ShowMoves(in IChess[,] matrix, out MovesType[,] movesMatrix)
+        public void ShowMoves(in IChess[,] matrix, MoveContext context, out MovesType[,] movesMatrix)
         {
             King king = FindMyKing(matrix);
             movesMatrix = new MovesType[8, 8];

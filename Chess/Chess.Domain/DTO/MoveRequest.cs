@@ -15,5 +15,7 @@ namespace Chess.Domain.DTO
         public int ToY { get; set; }
         public string Role { get; set; }
         public bool IsMate { get; set; }
+
+        public string PromotionPiece { get; set; } = "Q";
     }
 }

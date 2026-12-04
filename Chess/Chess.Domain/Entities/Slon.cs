@@ -30,7 +30,7 @@ namespace Chess.Domain.Entities
             IsMy = isMy;
         }
 
-        public void ShowMoves(in IChess[,] matrix, out MovesType[,] movesMatrix)
+        public void ShowMoves(in IChess[,] matrix, MoveContext context, out MovesType[,] movesMatrix)
         {
             movesMatrix = new MovesType[8, 8];
             King king = FindMyKing(matrix);
@@ -133,7 +133,7 @@ namespace Chess.Domain.Entities
             return (false);
         }
 
-        public bool CanMove(in IChess[,] matrix, Point to)
+        public bool CanMove(in IChess[,] matrix, MoveContext context, Point to)
         {
             King king = FindMyKing(matrix);
             bool isBeatMyKing = false, isBeatKing = false;
