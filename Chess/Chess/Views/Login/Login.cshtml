@@ -10,15 +10,19 @@
     <form class="reg-form" asp-controller="Login" asp-action="EnterUser" asp-area="">
 
         <label asp-for="Email">Email</label>
-        <input asp-for="Email" type="email" class="form-input" />
+        <input asp-for="Email" type="email" class="form-input" required />
         <span class="error-span" asp-validation-for="Email"></span>
 
         <label asp-for="Password">Пароль</label>
-        <input asp-for="Password" type="password" class="form-input" />
+        <input asp-for="Password" type="password" class="form-input" required />
         <span class="error-span" asp-validation-for="Password"></span>
 
         <button id="submit-bt" type="submit">Войти</button>
         <a class="form-a" asp-controller="Login" asp-action="Register">Зарегистрироваться</a>
     </form>
 </section>
+
+<script src="~/lib/jquery/dist/jquery.min.js"></script>
+<script src="~/lib/jquery-validation/dist/jquery.validate.min.js"></script>
+<script src="~/lib/jquery-validation-unobtrusive/jquery.validate.unobtrusive.min.js"></script>
 <script src="~/js/loginforms.js"></script>

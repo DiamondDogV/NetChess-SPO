@@ -213,7 +213,6 @@ namespace Chess.Service.Implementations
                     board[req.ToY, req.ToX] = promotedPiece;
                 }
             }
-
             room.BoardState = ChessHelper.Serialize(board);
             room.IsWhiteTurn = !room.IsWhiteTurn;
 
@@ -241,6 +240,10 @@ namespace Chess.Service.Implementations
                 {
                     room.IsDraw = ChessHelper.IsInsufficientMaterial(board);
                 }
+            }
+            else
+            {
+                room.IsDraw = false;
             }
 
             return Task.FromResult(new MoveOutcome

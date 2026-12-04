@@ -1,12 +1,14 @@
 ﻿@model Chess.Models.ProfileViewModel
 @{
     ViewData["Title"] = "Личный кабинет";
+    var userIdStr = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+    long.TryParse(userIdStr, out long currentUserId);
 }
 
 <style>
     .profile-page {
-        max-width: 600px;
-        margin: 60px auto;
+        max-width: 900px;
+        margin: 40px auto;
         font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
     }
 
@@ -26,11 +28,13 @@
         border-radius: 12px;
         box-shadow: 0 10px 30px rgba(0,0,0,0.5);
         overflow: hidden;
+        margin-bottom: 30px;
     }
 
     .profile-row {
         display: flex;
         justify-content: space-between;
+        align-items: center;
         padding: 20px;
         border-bottom: 1px solid #3a3a3a;
         font-size: 18px;
@@ -43,17 +47,107 @@
     .profile-label {
         color: #888;
         font-weight: 600;
+        width: 40%;
     }
 
     .profile-value {
         color: #fff;
         font-weight: bold;
+        width: 60%;
+        text-align: right;
     }
 
         .profile-value.elo {
             color: #f1c40f;
             font-size: 22px;
         }
+
+    .edit-input {
+        background: transparent;
+        border: none;
+        border-bottom: 2px solid #444;
+        color: #fff;
+        font-size: 18px;
+        font-weight: bold;
+        text-align: right;
+        outline: none;
+        width: 100%;
+        transition: 0.3s;
+    }
+
+        .edit-input:focus {
+            border-bottom: 2px solid #4da6ff;
+        }
+
+    .btn-save {
+        background-color: #2f4f4f;
+        color: #fff;
+        border: none;
+        padding: 10px 25px;
+        border-radius: 8px;
+        cursor: pointer;
+        font-size: 16px;
+        font-weight: 600;
+        transition: 0.3s;
+        margin-top: 15px;
+        width: 100%;
+    }
+
+        .btn-save:hover {
+            background-color: #243d3d;
+            transform: translateY(-2px);
+        }
+
+    .matches-section h2 {
+        color: #fff;
+        font-size: 24px;
+        margin-bottom: 15px;
+    }
+
+    .matches-table {
+        width: 100%;
+        border-collapse: collapse;
+        background-color: #2b2b2b;
+        border-radius: 12px;
+        overflow: hidden;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+    }
+
+        .matches-table th {
+            background-color: #1a1a1a;
+            color: #bbb;
+            padding: 12px 15px;
+            text-align: left;
+            font-size: 14px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .matches-table td {
+            padding: 12px 15px;
+            color: #fff;
+            border-bottom: 1px solid #3a3a3a;
+            font-size: 15px;
+        }
+
+        .matches-table tr:hover td {
+            background-color: #3a3a3a;
+        }
+
+    .result-win {
+        color: #2ecc71;
+        font-weight: bold;
+    }
+
+    .result-loss {
+        color: #e74c3c;
+        font-weight: bold;
+    }
+
+    .result-draw {
+        color: #f39c12;
+        font-weight: bold;
+    }
 
     .logout-container {
         margin-top: 30px;
@@ -70,28 +164,11 @@
         border-radius: 8px;
         cursor: pointer;
         transition: all 0.3s ease;
-        text-decoration: none;
-        display: inline-block;
     }
 
         .btn-logout:hover {
             background-color: #c0392b;
             transform: translateY(-3px);
-            box-shadow: 0 5px 15px rgba(231, 76, 60, 0.4);
-            color: #fff;
-        }
-
-    .back-btn {
-        display: inline-block;
-        margin-top: 20px;
-        color: #aaa;
-        text-decoration: none;
-        font-size: 16px;
-        transition: color 0.2s;
-    }
-
-        .back-btn:hover {
-            color: #fff;
         }
 </style>
 
@@ -100,14 +177,14 @@
         <h1>👤 Личный кабинет</h1>
     </div>
 
-    <div class="profile-card">
+    <form asp-action="EditProfile" method="post" class="profile-card">
         <div class="profile-row">
             <span class="profile-label">Логин</span>
-            <span class="profile-value">@Model.Login</span>
+            <input type="text" name="login" value="@Model.Login" class="edit-input" required />
         </div>
         <div class="profile-row">
             <span class="profile-label">Отображаемое имя</span>
-            <span class="profile-value">@Model.DisplayName</span>
+            <input type="text" name="displayName" value="@Model.DisplayName" class="edit-input" required />
         </div>
         <div class="profile-row">
             <span class="profile-label">Email</span>
@@ -121,6 +198,66 @@
             <span class="profile-label">Дата регистрации</span>
             <span class="profile-value">@Model.CreatedAt.ToString("dd.MM.yyyy")</span>
         </div>
+        <div style="padding: 15px 20px;">
+            <button type="submit" class="btn-save">Сохранить изменения</button>
+        </div>
+    </form>
+
+    <div class="matches-section">
+        <h2>📜 История матчей</h2>
+        @if (Model.Matches.Any())
+        {
+            <table class="matches-table">
+                <thead>
+                    <tr>
+                        <th>Дата</th>
+                        <th>Соперник</th>
+                        <th>Результат</th>
+                        <th>Elo</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var match in Model.Matches)
+                    {
+                        bool isWhite = match.WhitePlayerId == currentUserId;
+
+                        string resultText = "Ничья";
+                        string resultClass = "result-draw";
+                        int eloChange = 0;
+
+                        if (match.Result == 1) 
+                        {
+                            if (isWhite) { resultText = "Победа"; resultClass = "result-win"; eloChange = match.WhiteEloChange; }
+                            else { resultText = "Поражение"; resultClass = "result-loss"; eloChange = match.BlackEloChange; }
+                        }
+                        else if (match.Result == -1) 
+                        {
+                            if (!isWhite) { resultText = "Победа"; resultClass = "result-win"; eloChange = match.BlackEloChange; }
+                            else { resultText = "Поражение"; resultClass = "result-loss"; eloChange = match.WhiteEloChange; }
+                        }
+                        else
+                        {
+                            eloChange = isWhite ? match.WhiteEloChange : match.BlackEloChange;
+                        }
+
+                        string eloStr = eloChange > 0 ? $"+{eloChange}" : eloChange.ToString();
+
+                        <tr>
+                            <td>@match.PlayedAt.ToString("dd.MM.yyyy HH:mm")</td>
+                            <td>@(isWhite ? $"Черные (ID {match.BlackPlayerId})" : $"Белые (ID {match.WhitePlayerId})")</td>
+                            <td class="@resultClass">@resultText</td>
+                            <td class="@resultClass">@eloStr</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+        else
+        {
+            <div style="color: #aaa; text-align: center; padding: 20px; background: #2b2b2b; border-radius: 12px;">
+                Вы еще не сыграли ни одного матча.
+            </div>
+        }
     </div>
 
     <div class="logout-container">
@@ -129,7 +266,7 @@
         </form>
     </div>
 
-    <div style="text-align: center;">
-        <a asp-controller="Home" asp-action="Index" class="back-btn">← Назад на главную</a>
+    <div style="text-align: center; margin-top: 20px;">
+        <a asp-controller="Home" asp-action="Index" style="color: #4da6ff; text-decoration: none;">← Назад на главную</a>
     </div>
 </div>

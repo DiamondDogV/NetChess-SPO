@@ -13,5 +13,6 @@ namespace Chess.Dal.Interfaces
         public Task<User> GetByEmail(string email);
         public Task<IEnumerable<User>> GetTopPlayers(int count);
         public Task<bool> UpdateRange(IEnumerable<User> users);
+        public Task<IEnumerable<Match>> GetMatchesByUserId(long userId);
     }
 }

@@ -35,16 +35,44 @@ namespace Chess.Controllers
 
             var user = response.Data;
 
+            // Загружаем историю матчей
+            var matchesResponse = await _userService.GetMatchesByUserIdAsync(userId);
+
             var model = new ProfileViewModel
             {
                 Login = user.Login,
                 DisplayName = user.DisplayName,
                 Email = user.Email,
                 EloRating = user.EloRating,
-                CreatedAt = user.CreatedAt
+                CreatedAt = user.CreatedAt,
+                Matches = matchesResponse.Data?.ToList() ?? new List<Domain.Entities.Match>()
             };
 
             return View(model);
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> EditProfile(string login, string displayName)
+        {
+            var userIdStr = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+            if (!long.TryParse(userIdStr, out long userId))
+                return RedirectToAction("Login", "Login");
+
+            var response = await _userService.GetByIdAsync(userId);
+            if (response.Data != null)
+            {
+                var user = response.Data;
+
+                if (!string.IsNullOrWhiteSpace(login))
+                    user.Login = login;
+                if (!string.IsNullOrWhiteSpace(displayName))
+                    user.DisplayName = displayName;
+
+                await _userService.UpdateAsync(user);
+            }
+
+            return RedirectToAction("Profile");
         }
         public IActionResult Privacy()
         {

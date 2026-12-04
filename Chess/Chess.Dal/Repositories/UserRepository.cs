@@ -51,6 +51,16 @@ namespace Chess.Dal.Repositories
             return await db.Users.FirstOrDefaultAsync(x => x.Id == id);
         }
 
+        public async Task<IEnumerable<Match>> GetMatchesByUserId(long userId)
+        {
+            await using var db = Ctx();
+            return await db.Matches
+                .AsNoTracking()
+                .Where(m => m.WhitePlayerId == userId || m.BlackPlayerId == userId)
+                .OrderByDescending(m => m.PlayedAt)
+                .ToListAsync();
+        }
+
         public async Task<bool> Update(User entity)
         {
             await using var db = Ctx();

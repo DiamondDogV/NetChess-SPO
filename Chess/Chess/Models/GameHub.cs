@@ -228,7 +228,6 @@ namespace Chess.Models
                     else if (room.IsDraw)
                     {
                         await _hub.Clients.Group(req.Token).SendAsync("GameOver", new { winner = "draw", reason = "insufficient_material" });
-
                         await matchService.ProcessGameEndAsync(room, isWhiteWinner: false, isFriendly: true);
                     }
                 }
@@ -243,7 +242,36 @@ namespace Chess.Models
                 await Clients.Caller.SendAsync("MoveError", "Внутренняя ошибка сервера");
             }
         }
+        public async Task Resign(string token)
+        {
+            try
+            {
+                var (room, playerIsWhite, userId) = await LoadRoomForPlayer(token);
+                if (room == null) throw new HubException("Комната не найдена");
+                if (room.IsMate || room.IsDraw) throw new HubException("Игра уже окончена");
+                if (userId == null) throw new HubException("Не авторизован");
 
+                await using var scope = _scopeFactory.CreateAsyncScope();
+                var rooms = scope.ServiceProvider.GetRequiredService<IActiveRoomRepository>();
+                var matchService = scope.ServiceProvider.GetRequiredService<IMatchService>();
+
+                bool winnerIsWhite = !playerIsWhite;
+
+                room.IsMate = true; 
+                await rooms.Update(room);
+
+                string winnerColor = winnerIsWhite ? "white" : "black";
+
+                await _hub.Clients.Group(token).SendAsync("GameOver", new { winner = winnerColor, reason = "resign" });
+
+                await matchService.ProcessGameEndAsync(room, isWhiteWinner: winnerIsWhite, isFriendly: room.IsFriendly);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Ошибка при сдаче");
+                await Clients.Caller.SendAsync("MoveError", "Не удалось сдаться");
+            }
+        }
         public async Task Heartbeat(string token)
         {
             await using var scope = _scopeFactory.CreateAsyncScope();

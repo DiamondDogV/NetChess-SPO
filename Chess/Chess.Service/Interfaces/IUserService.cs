@@ -13,7 +13,7 @@ namespace Chess.Service.Interfaces
     {
         public Task<IBaseResponce<User>> GetByEmailAndPassAsync(string email,string pass);
         public Task<IBaseResponce<User>> GetByEmailAsync(string email);
-
+        Task<IBaseResponce<IEnumerable<Match>>> GetMatchesByUserIdAsync(long userId);
         public ClaimsIdentity Authentication(User user);
 
         Task<IBaseResponce<IEnumerable<User>>> GetTopPlayersAsync(int count);

@@ -79,7 +79,26 @@ namespace Chess.Service.Implementations
                 };
             }
         }
-
+        public async Task<IBaseResponce<IEnumerable<Match>>> GetMatchesByUserIdAsync(long userId)
+        {
+            try
+            {
+                var matches = await rep.GetMatchesByUserId(userId);
+                return new BaseResponce<IEnumerable<Match>>
+                {
+                    Data = matches,
+                    Code = ResponceCodes.Ok
+                };
+            }
+            catch (Exception)
+            {
+                return new BaseResponce<IEnumerable<Match>>
+                {
+                    Data = null,
+                    Code = ResponceCodes.UnCatchedError
+                };
+            }
+        }
         public async Task<IBaseResponce<IEnumerable<User>>> GetTopPlayersAsync(int count)
         {
             try
@@ -225,7 +244,31 @@ namespace Chess.Service.Implementations
 
         public async Task<IBaseResponce<bool>> UpdateAsync(User entity)
         {
-            throw new NotImplementedException();
+            try
+            {
+                if (entity != null)
+                {
+                    bool res = await rep.Update(entity);
+                    return new BaseResponce<bool>()
+                    {
+                        Data = res,
+                        Code = res ? Domain.Enums.Enums.ResponceCodes.Ok : Domain.Enums.Enums.ResponceCodes.BoolError,
+                    };
+                }
+                return new BaseResponce<bool>()
+                {
+                    Data = false,
+                    Code = Domain.Enums.Enums.ResponceCodes.InvalidParameter,
+                };
+            }
+            catch (Exception)
+            {
+                return new BaseResponce<bool>()
+                {
+                    Data = false,
+                    Code = Domain.Enums.Enums.ResponceCodes.UnCatchedError,
+                };
+            }
         }
     }
 }

@@ -146,6 +146,12 @@
 
     <div class="chess-board" id="chess-board"></div>
 
+    <div style="text-align: center; margin-top: 20px;">
+        <button id="resign-btn" style="background-color: #e74c3c; color: white; border: none; padding: 10px 30px; font-size: 18px; font-weight: bold; border-radius: 8px; cursor: pointer; transition: 0.3s;" onmouseover="this.style.backgroundColor='#c0392b'" onmouseout="this.style.backgroundColor='#e74c3c'">
+            🏳️ Сдаться
+        </button>
+    </div>
+
     <!-- Модальное окно для выбора фигуры -->
     <div id="promotion-modal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); z-index: 1000; justify-content: center; align-items: center;">
         <div style="background-color: #2b2b2b; padding: 30px; border-radius: 12px; border: 1px solid #444; text-align: center; box-shadow: 0 10px 30px rgba(0,0,0,0.5);">
@@ -372,20 +378,23 @@
             }
         });
 
-        connection.on('GameOver', g => {
-            document.getElementById('game-over-banner').style.display = 'block';
+         connection.on('GameOver', g => {
+        document.getElementById('game-over-banner').style.display = 'block';
 
-            if (g.winner === 'draw') {
-                document.getElementById('game-over-banner').textContent = 'НИЧЬЯ! ПАТ';
-                document.getElementById('game-over-banner').style.backgroundColor = '#f39c12';
-                setTimeout(() => alert('Ничья! Пат.'), 100);
-            } else {
-                document.getElementById('game-over-banner').textContent = 'МАТ! ИГРА ОКОНЧЕНА';
-                document.getElementById('game-over-banner').style.backgroundColor = '#e74c3c';
-                const winner = g.winner === 'white' ? 'Белые' : 'Чёрные';
-                setTimeout(() => alert(`Мат! Победили ${winner}`), 100);
-            }
-        });
+        if (g.winner === 'draw') {
+            document.getElementById('game-over-banner').textContent = 'НИЧЬЯ! ПАТ';
+            document.getElementById('game-over-banner').style.backgroundColor = '#f39c12';
+        } else {
+            document.getElementById('game-over-banner').textContent = g.reason === 'resign' ? 'СОПЕРНИК СДАЛСЯ' : 'МАТ! ИГРА ОКОНЧЕНА';
+            document.getElementById('game-over-banner').style.backgroundColor = '#e74c3c';
+            const winner = g.winner === 'white' ? 'Белые' : 'Чёрные';
+
+            setTimeout(() => alert(g.reason === 'resign' ? `Соперник сдался! Победили ${winner}` : `Мат! Победили ${winner}`), 100);
+        }
+
+        const resignBtn = document.getElementById('resign-btn');
+        if (resignBtn) resignBtn.disabled = true;
+    });
 
         connection.on('OpponentJoined', name => {
             console.log('Подключился:', name);
@@ -431,6 +440,23 @@
             console.warn("Heartbeat failed", e);
         }
     }, 15000);
+
+
+      document.getElementById('resign-btn').addEventListener('click', async () => {
+        if (!confirm('Вы уверены, что хотите сдаться?')) return;
+
+        document.getElementById('resign-btn').disabled = true;
+        document.getElementById('resign-btn').textContent = 'Сдача...';
+
+        try {
+            await connection.invoke('Resign', ROOM_TOKEN);
+        } catch (err) {
+            console.error('Ошибка при сдаче:', err);
+
+            document.getElementById('resign-btn').disabled = false;
+            document.getElementById('resign-btn').textContent = '🏳️ Сдаться';
+        }
+    });
 
     connect();
 
