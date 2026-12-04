@@ -24,11 +24,14 @@ namespace Chess.Domain.Entities
         public bool IsWhite { get; set; }
         public bool IsWhiteTurn { get; set; }
         public bool IsMate { get; set; }
+        public bool IsDraw { get; set; }
 
         public string? BoardState { get; set; }
 
         public string? WhiteConnectionId { get; set; }
         public string? BlackConnectionId { get; set; }
+
+
 
     }
 }

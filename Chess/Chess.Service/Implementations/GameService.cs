@@ -156,12 +156,18 @@ namespace Chess.Service.Implementations
             bool isMate = ChessHelper.isMat(board, target);
             room.IsMate = isMate;
 
+            if (!room.IsMate)
+            {
+                room.IsDraw = ChessHelper.isStalemate(in board);
+            }
+
             return Task.FromResult(new MoveOutcome
             {
                 Success = true,
                 Board = board,
                 IsWhiteTurn = room.IsWhiteTurn,
-                IsMate = isMate
+                IsMate = room.IsMate,
+                IsDraw = room.IsDraw
             });
         }
 

@@ -108,7 +108,56 @@ namespace Chess.Domain.Helpers
 
             return isKingUnderCheckNow;
         }
+        public static bool isStalemate(in IChess[,] matrix)
+        {
+            King myKing = FindMyKing(matrix);
+            if (myKing == null) return false;
 
+            bool isKingUnderCheckNow = !myKing.CheckStillExist(matrix, new Point(-1, -1));
+            if (isKingUnderCheckNow) return false;
+
+            for (int fromY = 0; fromY < 8; fromY++)
+            {
+                for (int fromX = 0; fromX < 8; fromX++)
+                {
+                    IChess piece = matrix[fromY, fromX];
+
+                    if (piece.ChessType != CMT.None && piece.IsMy)
+                    {
+                        piece.Position = new Point(fromX, fromY);
+                        piece.ShowMoves(in matrix, out MovesType[,] movesMatrix);
+
+                        for (int toY = 0; toY < 8; toY++)
+                        {
+                            for (int toX = 0; toX < 8; toX++)
+                            {
+                                if (movesMatrix[toY, toX] == MovesType.None) continue;
+
+                                IChess[,] simulationBoard = new IChess[8, 8];
+                                CopyMatrix(matrix, ref simulationBoard);
+
+                                for (int y = 0; y < 8; y++)
+                                    for (int x = 0; x < 8; x++)
+                                        if (simulationBoard[y, x].ChessType != CMT.None)
+                                            simulationBoard[y, x].Position = new Point(x, y);
+
+                                IChess copyOfMyFigure = simulationBoard[fromY, fromX];
+                                simulationBoard[toY, toX] = copyOfMyFigure;
+                                simulationBoard[toY, toX].Position = new Point(toX, toY);
+                                simulationBoard[fromY, fromX] = new Cell();
+
+                                King virtualKing = FindMyKing(simulationBoard);
+                                if (virtualKing != null && virtualKing.CheckStillExist(simulationBoard, new Point(-1, -1)))
+                                {
+                                    return false; 
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            return true;
+        }
 
         public static IChess[,] CreateStartBoard()
         {

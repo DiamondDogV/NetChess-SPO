@@ -276,22 +276,38 @@
             console.log('Игнорируем ошибку хода:', msg);
         });
 
-        connection.on('MoveMade', m => {
-            selectedPiece = null;
-            renderBoard(m.boardState);
-            clearHighlights();
-            isMyTurn = (m.isWhiteTurn && myColor === 'w') || (!m.isWhiteTurn && myColor === 'b');
-            updateTurnIndicator();
-            if (m.isMate) {
-                document.getElementById('game-over-banner').style.display = 'block';
-            }
-        });
+            connection.on('MoveMade', m => {
+        selectedPiece = null;
+        renderBoard(m.boardState);
+        clearHighlights();
+        isMyTurn = (m.isWhiteTurn && myColor === 'w') || (!m.isWhiteTurn && myColor === 'b');
+        updateTurnIndicator();
 
-        connection.on('GameOver', g => {
+        if (m.isMate) {
             document.getElementById('game-over-banner').style.display = 'block';
+            document.getElementById('game-over-banner').textContent = 'МАТ! ИГРА ОКОНЧЕНА';
+            document.getElementById('game-over-banner').style.backgroundColor = '#e74c3c';
+        } else if (m.isDraw) {
+            document.getElementById('game-over-banner').style.display = 'block';
+            document.getElementById('game-over-banner').textContent = 'НИЧЬЯ! ПАТ';
+            document.getElementById('game-over-banner').style.backgroundColor = '#f39c12';
+        }
+    });
+
+    connection.on('GameOver', g => {
+        document.getElementById('game-over-banner').style.display = 'block';
+
+        if (g.winner === 'draw') {
+            document.getElementById('game-over-banner').textContent = 'НИЧЬЯ! ПАТ';
+            document.getElementById('game-over-banner').style.backgroundColor = '#f39c12';
+            setTimeout(() => alert('Ничья! Пат.'), 100);
+        } else {
+            document.getElementById('game-over-banner').textContent = 'МАТ! ИГРА ОКОНЧЕНА';
+            document.getElementById('game-over-banner').style.backgroundColor = '#e74c3c';
             const winner = g.winner === 'white' ? 'Белые' : 'Чёрные';
             setTimeout(() => alert(`Мат! Победили ${winner}`), 100);
-        });
+        }
+    });
 
         connection.on('OpponentJoined', name => {
             console.log('Подключился:', name);

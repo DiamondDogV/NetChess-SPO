@@ -165,7 +165,6 @@ namespace Chess.Models
             };
         }
 
-        // Возвращает объект с success вместо выброса HubException на пустых клетках
         public async Task<object> SelectPiece(MoveRequest req)
         {
             var (room, playerIsWhite, _) = await LoadRoomForPlayer(req.Token);
@@ -216,14 +215,19 @@ namespace Chess.Models
                     isMate = room.IsMate
                 });
 
+                await using var scope2 = _scopeFactory.CreateAsyncScope();
+                var matchService = scope2.ServiceProvider.GetRequiredService<IMatchService>();
                 if (room.IsMate)
                 {
-                    await _hub.Clients.Group(req.Token).SendAsync("GameOver", new { winner = playerIsWhite ? "white" : "black" });
-
-                    await using var scope2 = _scopeFactory.CreateAsyncScope();
-                    var matchService = scope2.ServiceProvider.GetRequiredService<IMatchService>();
+                    string winnerColor = playerIsWhite ? "white" : "black";
+                    await _hub.Clients.Group(req.Token).SendAsync("GameOver", new { winner = winnerColor, reason = "mate" });
 
                     await matchService.ProcessGameEndAsync(room, isWhiteWinner: playerIsWhite, isFriendly: room.IsFriendly);
+                }
+                else if (room.IsDraw)
+                {
+                    await _hub.Clients.Group(req.Token).SendAsync("GameOver", new { winner = "draw", reason = "stalemate" });
+                    await matchService.ProcessGameEndAsync(room, isWhiteWinner: false, isFriendly: true);
                 }
             }
             catch (HubException)

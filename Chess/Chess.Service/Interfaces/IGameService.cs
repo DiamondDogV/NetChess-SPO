@@ -11,6 +11,7 @@ namespace Chess.Service.Interfaces
         public IChess[,]? Board { get; set; }
         public bool IsWhiteTurn { get; set; }
         public bool IsMate { get; set; }
+        public bool IsDraw { get; set; }
     }
 
     public class SelectOutcome
