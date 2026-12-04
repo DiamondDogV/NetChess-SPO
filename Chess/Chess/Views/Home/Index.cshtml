@@ -6,13 +6,22 @@
     <h1 class="chess-title">ChessNet</h1>
 
     <div class="buttons-container">
-        <!-- Не забудьте поменять asp-controller и asp-action на свои -->
-        <a asp-controller="Game" asp-action="FindRoom" class="chess-btn btn-find">
+        <a asp-controller="Game" asp-action="FindRoom" class="chess-btn-main btn-find">
             Найти игру
         </a>
 
-        <a asp-controller="Game" asp-action="CreateGame" class="chess-btn btn-create">
+        <a asp-controller="Game" asp-action="CreateGame" class="chess-btn-main btn-create">
             Создать игру
         </a>
+
+        <div class="nav-links-container">
+            <a asp-controller="Home" asp-action="Leaderboard" class="chess-btn-link btn-leaderboard">
+                🏆 Таблица лидеров
+            </a>
+
+            <a asp-controller="Home" asp-action="Profile" class="chess-btn-link btn-profile">
+                👤 Личный кабинет
+            </a>
+        </div>
     </div>
 </div>

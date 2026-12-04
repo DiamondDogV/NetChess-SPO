@@ -42,8 +42,13 @@
         position: relative;
     }
 
-    .cell-light { background-color: #f0d9b5 !important; }
-    .cell-dark  { background-color: #b58863 !important; }
+    .cell-light {
+        background-color: #f0d9b5 !important;
+    }
+
+    .cell-dark {
+        background-color: #b58863 !important;
+    }
 
     .piece-white {
         color: #ffffff !important;
@@ -55,7 +60,6 @@
         text-shadow: 1px 1px 0 #fff, -1px -1px 0 #fff, 1px -1px 0 #fff, -1px 1px 0 #fff !important;
     }
 
-    /* Подсветка выбранной клетки */
     .cell-selected::after {
         content: '';
         position: absolute;
@@ -64,7 +68,6 @@
         pointer-events: none;
     }
 
-    /* Ход (пустая клетка) — зелёный */
     .cell-move::after {
         content: '';
         position: absolute;
@@ -73,7 +76,6 @@
         pointer-events: none;
     }
 
-    /* Съедение (вражеская фигура) — красный */
     .cell-beat::after {
         content: '';
         position: absolute;
@@ -112,6 +114,13 @@
             <span>Название комнаты:</span> @Model.RoomName
         </div>
         <div id="turn-indicator" class="turn-indicator">Ожидание подключения...</div>
+
+        @if (Model.IsFriendly)
+        {
+            <div id="friendly-link-container" style="margin-top: 10px; font-size: 16px; color: #aaa; cursor: pointer; display: inline-block; padding: 5px 10px; border-radius: 5px; transition: background 0.2s;" title="Нажмите, чтобы скопировать">
+                🔗 Ссылка для друга: <span id="friendly-link-text" style="color: #4da6ff; text-decoration: underline;">...</span>
+            </div>
+        }
     </div>
 
     <div class="chess-board" id="chess-board"></div>
@@ -128,6 +137,7 @@
     let boardState = null;
     let isMyTurn = false;
     let isFlipped = !MY_INITIAL_WHITE;
+    let isBusy = false;
 
     function clearHighlights() {
         document.querySelectorAll('.cell').forEach(c => {
@@ -136,10 +146,7 @@
     }
 
     function renderBoard(state) {
-        if (!state || state.length < 256) {
-            console.error("Некорректное состояние доски:", state);
-            return;
-        }
+        if (!state || state.length < 256) return;
 
         boardState = state;
         const boardEl = document.getElementById('chess-board');
@@ -194,10 +201,6 @@
         }
     }
 
-    /**
-     * moves: List<List<int>> — каждый элемент: [x, y, type]
-     * type: 1 = Move (пустая клетка), 2 = Beat (вражеская фигура)
-     */
     function highlightMoves(moves) {
         clearHighlights();
         moves.forEach(m => {
@@ -215,20 +218,21 @@
     }
 
     async function onCellClick(row, col) {
+        if (isBusy) return;
+
         if (!isMyTurn) {
-            alert('Сейчас не ваш ход');
             return;
         }
 
-        if (selectedPiece) {
-            // Повторный клик по той же клетке — снять выделение
-            if (selectedPiece.row === row && selectedPiece.col === col) {
-                selectedPiece = null;
-                clearHighlights();
-                return;
-            }
+        if (selectedPiece && selectedPiece.row === row && selectedPiece.col === col) {
+            selectedPiece = null;
+            clearHighlights();
+            return;
+        }
 
-            try {
+        isBusy = true;
+        try {
+            if (selectedPiece) {
                 await connection.invoke('MakeMove', {
                     token: ROOM_TOKEN,
                     fromX: selectedPiece.col,
@@ -238,24 +242,27 @@
                 });
                 selectedPiece = null;
                 clearHighlights();
-            } catch (err) {
-                alert('Ошибка хода: ' + err.message);
-                selectedPiece = null;
-                clearHighlights();
-            }
-        } else {
-            try {
+            } else {
                 const res = await connection.invoke('SelectPiece', {
                     token: ROOM_TOKEN,
                     fromX: col,
                     fromY: row
                 });
+
+                if (!res.success) {
+                    selectedPiece = null;
+                    clearHighlights();
+                    return;
+                }
+
                 selectedPiece = { row, col };
                 highlightMoves(res.moves || []);
                 highlightSelected(row, col);
-            } catch (err) {
-                alert('Ошибка выбора: ' + err.message);
             }
+        } catch (err) {
+            console.error('SignalR error:', err);
+        } finally {
+            isBusy = false;
         }
     }
 
@@ -266,7 +273,7 @@
             .build();
 
         connection.on('MoveError', (msg) => {
-            alert('Ошибка: ' + msg);
+            console.log('Игнорируем ошибку хода:', msg);
         });
 
         connection.on('MoveMade', m => {
@@ -326,4 +333,39 @@
     }, 15000);
 
     connect();
+
+     @if (Model.IsFriendly)
+    {
+            <text>
+            const friendlyLinkContainer = document.getElementById('friendly-link-container');
+            const friendlyLinkText = document.getElementById('friendly-link-text');
+
+            if (friendlyLinkContainer) {
+                const currentUrl = window.location.origin + window.location.pathname + '?token=@Model.Token';
+                friendlyLinkText.textContent = currentUrl;
+
+                friendlyLinkContainer.addEventListener('click', async () => {
+                    try {
+                        await navigator.clipboard.writeText(currentUrl);
+                        const originalText = friendlyLinkText.textContent;
+                        friendlyLinkText.textContent = 'Скопировано!';
+                        friendlyLinkText.style.color = '#2ecc71';
+                        setTimeout(() => {
+                            friendlyLinkText.textContent = originalText;
+                            friendlyLinkText.style.color = '#4da6ff';
+                        }, 1500);
+                    } catch (err) {
+                        console.error('Не удалось скопировать', err);
+                    }
+                });
+
+                friendlyLinkContainer.addEventListener('mouseenter', () => {
+                    friendlyLinkContainer.style.background = '#333';
+                });
+                friendlyLinkContainer.addEventListener('mouseleave', () => {
+                    friendlyLinkContainer.style.background = 'transparent';
+                });
+            }
+            </text>
+    }
 </script>

@@ -89,9 +89,6 @@ namespace Chess.Domain.Entities
 
         public bool CanBeat(in IChess[,] matrix, Point to)
         {
-            if (matrix[to.Y, to.X].ChessType == CMT.None || matrix[to.Y, to.X].IsMy)
-                return false;
-
             King king = FindMyKing(matrix);
             for (int i = Position.Y + 1; i < 8; i++)
             {
@@ -100,6 +97,7 @@ namespace Chess.Domain.Entities
                     IsFirstMove = false;
                     return (true);
                 }
+
                 if (matrix[i, Position.X].ChessType != CMT.None && !(i == to.Y && Position.X == to.X))
                     break;
             }

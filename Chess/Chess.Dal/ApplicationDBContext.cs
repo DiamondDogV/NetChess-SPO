@@ -15,5 +15,6 @@ namespace Chess.Dal
 
         public DbSet<User> Users { get; set; }
         public DbSet<ActiveRoom> ActiveRooms { get; set; }
+        public DbSet<Match> Matches { get; set; }
     }
 }

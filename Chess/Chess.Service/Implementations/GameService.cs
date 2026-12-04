@@ -16,13 +16,13 @@ namespace Chess.Service.Implementations
             ApplyIsMy(board, playerIsWhite);
 
             if (!IsInside(req.FromX, req.FromY))
-                return Task.FromResult(new SelectOutcome { Success = false, Error = "Клетка вне доски" });
+                return Task.FromResult(new SelectOutcome { Success = false, Error = null }); 
 
             var piece = board[req.FromY, req.FromX];
             if (piece.ChessType == CMT.None)
-                return Task.FromResult(new SelectOutcome { Success = false, Error = "Пустая клетка" });
+                return Task.FromResult(new SelectOutcome { Success = false, Error = null });
             if (!piece.IsMy)
-                return Task.FromResult(new SelectOutcome { Success = false, Error = "Это не ваша фигура!" });
+                return Task.FromResult(new SelectOutcome { Success = false, Error = null });
 
             piece.ShowMoves(in board, out MovesType[,] movesMatrix);
             return Task.FromResult(new SelectOutcome
@@ -56,7 +56,6 @@ namespace Chess.Service.Implementations
             bool isBeat = false;
             bool isCastling = false;
 
-            // --- Рокировка ---
             if (selected is King king)
             {
                 if (Math.Abs(req.ToX - req.FromX) == 2 && req.ToY == req.FromY)
@@ -90,12 +89,10 @@ namespace Chess.Service.Implementations
                 }
                 else if (!targetPiece.IsMy)
                 {
-                    // Бить можно ТОЛЬКО чужую фигуру
                     isBeat = selected.CanBeat(in board, target);
                 }
                 else
                 {
-                    // Цель — своя фигура. Это заведомо недопустимый ход.
                     return Task.FromResult(new MoveOutcome { Success = false, Error = "Нельзя бить свою фигуру" });
                 }
             }

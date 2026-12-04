@@ -1,0 +1,135 @@
+﻿@model Chess.Models.ProfileViewModel
+@{
+    ViewData["Title"] = "Личный кабинет";
+}
+
+<style>
+    .profile-page {
+        max-width: 600px;
+        margin: 60px auto;
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+
+    .profile-header {
+        text-align: center;
+        margin-bottom: 30px;
+    }
+
+        .profile-header h1 {
+            color: #fff;
+            font-size: 36px;
+            margin-bottom: 10px;
+        }
+
+    .profile-card {
+        background-color: #2b2b2b;
+        border-radius: 12px;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+        overflow: hidden;
+    }
+
+    .profile-row {
+        display: flex;
+        justify-content: space-between;
+        padding: 20px;
+        border-bottom: 1px solid #3a3a3a;
+        font-size: 18px;
+    }
+
+        .profile-row:last-child {
+            border-bottom: none;
+        }
+
+    .profile-label {
+        color: #888;
+        font-weight: 600;
+    }
+
+    .profile-value {
+        color: #fff;
+        font-weight: bold;
+    }
+
+        .profile-value.elo {
+            color: #f1c40f;
+            font-size: 22px;
+        }
+
+    .logout-container {
+        margin-top: 30px;
+        text-align: center;
+    }
+
+    .btn-logout {
+        background-color: #e74c3c;
+        color: #fff;
+        border: none;
+        padding: 15px 40px;
+        font-size: 18px;
+        font-weight: 600;
+        border-radius: 8px;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        text-decoration: none;
+        display: inline-block;
+    }
+
+        .btn-logout:hover {
+            background-color: #c0392b;
+            transform: translateY(-3px);
+            box-shadow: 0 5px 15px rgba(231, 76, 60, 0.4);
+            color: #fff;
+        }
+
+    .back-btn {
+        display: inline-block;
+        margin-top: 20px;
+        color: #aaa;
+        text-decoration: none;
+        font-size: 16px;
+        transition: color 0.2s;
+    }
+
+        .back-btn:hover {
+            color: #fff;
+        }
+</style>
+
+<div class="profile-page">
+    <div class="profile-header">
+        <h1>👤 Личный кабинет</h1>
+    </div>
+
+    <div class="profile-card">
+        <div class="profile-row">
+            <span class="profile-label">Логин</span>
+            <span class="profile-value">@Model.Login</span>
+        </div>
+        <div class="profile-row">
+            <span class="profile-label">Отображаемое имя</span>
+            <span class="profile-value">@Model.DisplayName</span>
+        </div>
+        <div class="profile-row">
+            <span class="profile-label">Email</span>
+            <span class="profile-value">@Model.Email</span>
+        </div>
+        <div class="profile-row">
+            <span class="profile-label">Рейтинг Elo</span>
+            <span class="profile-value elo">@Model.EloRating</span>
+        </div>
+        <div class="profile-row">
+            <span class="profile-label">Дата регистрации</span>
+            <span class="profile-value">@Model.CreatedAt.ToString("dd.MM.yyyy")</span>
+        </div>
+    </div>
+
+    <div class="logout-container">
+        <form asp-controller="Login" asp-action="Logout" method="post">
+            <button type="submit" class="btn-logout">Выйти из аккаунта</button>
+        </form>
+    </div>
+
+    <div style="text-align: center;">
+        <a asp-controller="Home" asp-action="Index" class="back-btn">← Назад на главную</a>
+    </div>
+</div>

@@ -57,5 +57,21 @@ namespace Chess.Dal.Repositories
             db.Users.Update(entity);
             return await db.SaveChangesAsync() > 0;
         }
+        public async Task<IEnumerable<User>> GetTopPlayers(int count)
+        {
+            await using var db = Ctx();
+            return await db.Users
+                .AsNoTracking()
+                .Where(u => u.IsActive)
+                .OrderByDescending(u => u.EloRating)
+                .Take(count)
+                .ToListAsync();
+        }
+        public async Task<bool> UpdateRange(IEnumerable<User> users)
+        {
+            await using var db = Ctx();
+            db.Users.UpdateRange(users);
+            return await db.SaveChangesAsync() > 0;
+        }
     }
 }

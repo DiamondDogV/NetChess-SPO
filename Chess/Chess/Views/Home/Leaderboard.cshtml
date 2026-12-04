@@ -1,0 +1,149 @@
+﻿@model List<Chess.Models.LeaderboardViewModel>
+@{
+    ViewData["Title"] = "Таблица лидеров";
+}
+
+<style>
+    .leaderboard-page {
+        max-width: 800px;
+        margin: 40px auto;
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+
+    .leaderboard-header {
+        text-align: center;
+        color: #fff;
+        margin-bottom: 30px;
+    }
+
+        .leaderboard-header h1 {
+            font-size: 36px;
+            margin-bottom: 10px;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.5);
+        }
+
+    .leaderboard-table {
+        width: 100%;
+        border-collapse: collapse;
+        background-color: #2b2b2b;
+        border-radius: 10px;
+        overflow: hidden;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+    }
+
+        .leaderboard-table th {
+            background-color: #1a1a1a;
+            color: #bbb;
+            padding: 15px 20px;
+            text-align: left;
+            font-weight: 600;
+            text-transform: uppercase;
+            font-size: 14px;
+            letter-spacing: 1px;
+        }
+
+        .leaderboard-table td {
+            padding: 15px 20px;
+            color: #fff;
+            border-bottom: 1px solid #3a3a3a;
+            font-size: 16px;
+        }
+
+        .leaderboard-table tr:last-child td {
+            border-bottom: none;
+        }
+
+        .leaderboard-table tr:hover td {
+            background-color: #3a3a3a;
+        }
+
+        .leaderboard-table tr.current-user td {
+            background-color: rgba(46, 204, 113, 0.2);
+            font-weight: bold;
+            border-left: 4px solid #2ecc71;
+        }
+
+    .rank-col {
+        width: 80px;
+        text-align: center;
+    }
+
+    .elo-col {
+        width: 120px;
+        text-align: right;
+        font-weight: bold;
+        color: #f1c40f;
+    }
+
+    /* Топ-3 медальки */
+    .rank-1 {
+        color: #f1c40f;
+        font-size: 20px;
+    }
+
+    .rank-2 {
+        color: #bdc3c7;
+        font-size: 20px;
+    }
+
+    .rank-3 {
+        color: #cd7f32;
+        font-size: 20px;
+    }
+
+    .back-btn {
+        display: inline-block;
+        margin-top: 20px;
+        color: #aaa;
+        text-decoration: none;
+        font-size: 16px;
+        transition: color 0.2s;
+    }
+
+        .back-btn:hover {
+            color: #fff;
+        }
+</style>
+
+<div class="leaderboard-page">
+    <div class="leaderboard-header">
+        <h1>🏆 Таблица лидеров</h1>
+        <p>Топ 100 игроков по рейтингу Elo</p>
+    </div>
+
+    <table class="leaderboard-table">
+        <thead>
+            <tr>
+                <th class="rank-col">Место</th>
+                <th>Игрок</th>
+                <th class="elo-col">Elo</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var player in Model)
+            {
+                var rowClass = player.IsCurrentUser ? "current-user" : "";
+                var rankClass = player.Rank == 1 ? "rank-1" : player.Rank == 2 ? "rank-2" : player.Rank == 3 ? "rank-3" : "";
+                var medal = player.Rank == 1 ? "🥇" : player.Rank == 2 ? "🥈" : player.Rank == 3 ? "🥉" : player.Rank.ToString();
+
+                <tr class="@rowClass">
+                    <td class="rank-col @rankClass">@medal</td>
+                    <td>@player.DisplayName</td>
+                    <td class="elo-col">@player.EloRating</td>
+                </tr>
+            }
+            @if (!Model.Any())
+            {
+                <tr>
+                    <td colspan="3" style="text-align: center; color: #888; padding: 30px;">
+                        Пока нет игроков с рейтингом.
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+
+    <div style="text-align: center;">
+        <a asp-controller="Home" asp-action="Index" class="back-btn">← Назад на главную</a>
+    </div>
+</div>

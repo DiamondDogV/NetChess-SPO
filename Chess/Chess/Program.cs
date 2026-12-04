@@ -34,7 +34,8 @@ namespace Chess
             builder.Services.AddScoped<IGameService, GameService>();
             builder.Services.AddScoped<IUserRepository, UserRepository>();
             builder.Services.AddScoped<IUserService, UserService>();
-
+            builder.Services.AddScoped<IMatchRepository, MatchRepository>();
+            builder.Services.AddScoped<IMatchService, MatchService>();
             builder.Services.AddScoped<IActiveRoomRepository, ActiveRoomRepository>();
             builder.Services.AddScoped<IActiveRoomService, ActiveRoomService>();
 

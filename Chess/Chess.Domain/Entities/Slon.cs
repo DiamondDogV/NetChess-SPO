@@ -90,29 +90,45 @@ namespace Chess.Domain.Entities
 
         public bool CanBeat(in IChess[,] matrix, Point to)
         {
-            if (matrix[to.Y, to.X].ChessType == CMT.None || matrix[to.Y, to.X].IsMy)
-                return false;
-
             King king = FindMyKing(matrix);
             for (int i = Position.Y + 1, j = Position.X + 1; i < 8 && j < 8; i++, j++)
             {
-                if (matrix[i, j].ChessType != CMT.None && (i == to.Y && j == to.X)) return (true);
-                if (matrix[i, j].ChessType != CMT.None && !(i == to.Y && j == to.X)) break;
+                if (matrix[i, j].ChessType != CMT.None && (i == to.Y && j == to.X))
+                {
+                    return (true);
+                }
+                if (matrix[i, j].ChessType != CMT.None && !(i == to.Y && j == to.X))
+                    break;
             }
             for (int i = Position.Y - 1, j = Position.X + 1; i >= 0 && j < 8; i--, j++)
             {
-                if (matrix[i, j].ChessType != CMT.None && (i == to.Y && j == to.X)) return (true);
-                if (matrix[i, j].ChessType != CMT.None && !(i == to.Y && j == to.X)) break;
+                if (matrix[i, j].ChessType != CMT.None && (i == to.Y && j == to.X))
+                {
+                    return (true);
+                }
+                if (matrix[i, j].ChessType != CMT.None && !(i == to.Y && j == to.X))
+                    break;
             }
+
             for (int i = Position.Y + 1, j = Position.X - 1; i < 8 && j >= 0; i++, j--)
             {
-                if (matrix[i, j].ChessType != CMT.None && (i == to.Y && j == to.X)) return (true);
-                if (matrix[i, j].ChessType != CMT.None && !(i == to.Y && j == to.X)) break;
+                if (matrix[i, j].ChessType != CMT.None && (i == to.Y && j == to.X))
+                {
+                    return (true);
+                }
+
+                if (matrix[i, j].ChessType != CMT.None && !(i == to.Y && j == to.X))
+                    break;
             }
             for (int i = Position.Y - 1, j = Position.X - 1; i >= 0 && j >= 0; i--, j--)
             {
-                if (matrix[i, j].ChessType != CMT.None && (i == to.Y && j == to.X)) return (true);
-                if (matrix[i, j].ChessType != CMT.None && !(i == to.Y && j == to.X)) break;
+                if (matrix[i, j].ChessType != CMT.None && (i == to.Y && j == to.X))
+                {
+                    return (true);
+                }
+
+                if (matrix[i, j].ChessType != CMT.None && !(i == to.Y && j == to.X))
+                    break;
             }
             return (false);
         }

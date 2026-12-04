@@ -9,6 +9,7 @@ using System.Linq;
 using System.Security.Claims;
 using System.Text;
 using System.Threading.Tasks;
+using static Chess.Domain.Enums.Enums;
 
 namespace Chess.Service.Implementations
 {
@@ -75,6 +76,27 @@ namespace Chess.Service.Implementations
                 {
                     Data = false,
                     Code = Domain.Enums.Enums.ResponceCodes.UnCatchedError,
+                };
+            }
+        }
+
+        public async Task<IBaseResponce<IEnumerable<User>>> GetTopPlayersAsync(int count)
+        {
+            try
+            {
+                var players = await rep.GetTopPlayers(count);
+                return new BaseResponce<IEnumerable<User>>
+                {
+                    Data = players,
+                    Code = ResponceCodes.Ok
+                };
+            }
+            catch (Exception)
+            {
+                return new BaseResponce<IEnumerable<User>>
+                {
+                    Data = null,
+                    Code = ResponceCodes.UnCatchedError
                 };
             }
         }

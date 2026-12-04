@@ -15,5 +15,7 @@ namespace Chess.Service.Interfaces
         public Task<IBaseResponce<User>> GetByEmailAsync(string email);
 
         public ClaimsIdentity Authentication(User user);
+
+        Task<IBaseResponce<IEnumerable<User>>> GetTopPlayersAsync(int count);
     }
 }

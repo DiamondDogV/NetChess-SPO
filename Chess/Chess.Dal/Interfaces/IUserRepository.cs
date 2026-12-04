@@ -11,5 +11,7 @@ namespace Chess.Dal.Interfaces
     {
         public Task<User> GetByEmailAndPass(string email, string pass);
         public Task<User> GetByEmail(string email);
+        public Task<IEnumerable<User>> GetTopPlayers(int count);
+        public Task<bool> UpdateRange(IEnumerable<User> users);
     }
 }

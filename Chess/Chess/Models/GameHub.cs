@@ -38,27 +38,31 @@ namespace Chess.Models
             var token = GetToken();
             if (token != null)
             {
-                await using var scope = _scopeFactory.CreateAsyncScope();
-                var rooms = scope.ServiceProvider.GetRequiredService<IActiveRoomRepository>();
-
-                var room = await rooms.GetByToken(token);
-                if (room != null)
+                try
                 {
-                    bool isWhite = room.WhiteConnectionId == Context.ConnectionId;
-                    bool isBlack = room.BlackConnectionId == Context.ConnectionId;
+                    await using var scope = _scopeFactory.CreateAsyncScope();
+                    var rooms = scope.ServiceProvider.GetRequiredService<IActiveRoomRepository>();
 
-                    if (isWhite) room.WhiteConnectionId = null;
-                    if (isBlack) room.BlackConnectionId = null;
+                    var room = await rooms.GetByToken(token);
+                    if (room != null)
+                    {
+                        bool isWhite = room.WhiteConnectionId == Context.ConnectionId;
+                        bool isBlack = room.BlackConnectionId == Context.ConnectionId;
 
-                    // if (room.WhiteConnectionId == null && room.BlackConnectionId == null)
-                    //     room.LastHeartbeat = DateTime.UtcNow.AddMinutes(-5);
+                        if (isWhite) room.WhiteConnectionId = null;
+                        if (isBlack) room.BlackConnectionId = null;
 
-                    await rooms.Update(room);
+                        await rooms.Update(room);
+                    }
+                }
+                catch (Exception ex2)
+                {
+                    // Комнату могли уже удалить cleanup-сервисом — не критично
+                    _logger.LogWarning(ex2, "Не удалось обновить комнату при отключении");
                 }
             }
             await base.OnDisconnectedAsync(ex);
         }
-
 
         public async Task<object> CreateRoom(string name, string color)
         {
@@ -103,7 +107,6 @@ namespace Chess.Models
                 isWhiteTurn = room.IsWhiteTurn
             };
         }
-
 
         public async Task<object> JoinRoom(string token)
         {
@@ -162,21 +165,22 @@ namespace Chess.Models
             };
         }
 
-
+        // Возвращает объект с success вместо выброса HubException на пустых клетках
         public async Task<object> SelectPiece(MoveRequest req)
         {
             var (room, playerIsWhite, _) = await LoadRoomForPlayer(req.Token);
-            if (room == null) throw new HubException("Комната не найдена");
-            if (room.IsMate) throw new HubException("Игра окончена");
+            if (room == null) return new { success = false, error = "Комната не найдена" };
+            if (room.IsMate) return new { success = false, error = "Игра окончена" };
 
             await using var scope = _scopeFactory.CreateAsyncScope();
             var games = scope.ServiceProvider.GetRequiredService<IGameService>();
             var outcome = await games.SelectPieceAsync(room, playerIsWhite, req);
-            if (!outcome.Success) throw new HubException(outcome.Error ?? "Ошибка выбора");
 
-            return new { moves = outcome.Moves };
+            if (!outcome.Success)
+                return new { success = false, error = (string?)null, moves = (List<List<int>>?)null };
+
+            return new { success = true, error = (string?)null, moves = outcome.Moves };
         }
-
 
         public async Task MakeMove(MoveRequest req)
         {
@@ -213,13 +217,22 @@ namespace Chess.Models
                 });
 
                 if (room.IsMate)
-                    await _hub.Clients.Group(req.Token).SendAsync("GameOver",
-                        new { winner = playerIsWhite ? "white" : "black" });
+                {
+                    await _hub.Clients.Group(req.Token).SendAsync("GameOver", new { winner = playerIsWhite ? "white" : "black" });
+
+                    await using var scope2 = _scopeFactory.CreateAsyncScope();
+                    var matchService = scope2.ServiceProvider.GetRequiredService<IMatchService>();
+
+                    await matchService.ProcessGameEndAsync(room, isWhiteWinner: playerIsWhite, isFriendly: room.IsFriendly);
+                }
+            }
+            catch (HubException)
+            {
+                throw;
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Ошибка при ходе");
-
                 await Clients.Caller.SendAsync("MoveError", "Внутренняя ошибка сервера");
             }
         }
@@ -265,7 +278,7 @@ namespace Chess.Models
             bool isWhite;
             if (room.OwnerUserId == userId) isWhite = room.IsWhite;
             else if (room.GuestUserId == userId) isWhite = !room.IsWhite;
-            else return (null, false, userId); 
+            else return (null, false, userId);
 
             return (room, isWhite, userId);
         }

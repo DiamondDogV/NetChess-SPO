@@ -4,6 +4,7 @@ using Chess.Models;
 using Chess.Service.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using System.Security.Claims;
 using static Chess.Domain.Enums.Enums;
 
 [Authorize]
@@ -19,11 +20,40 @@ public class GameController : Controller
 
     public async Task<IActionResult> FindRoom()
     {
+        var userIdStr = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+        long.TryParse(userIdStr, out long currentUserId);
+
+        var currentUserResponse = await _userService.GetByIdAsync(currentUserId);
+        short currentUserElo = currentUserResponse.Data?.EloRating ?? 100;
+
         var rooms = (await _roomService.GetAllAsync()).Data?.ToList() ?? new();
-        var model = rooms
-            .Where(r => r.GuestUserId == null && !r.IsMate)
-            .Select(r => new ActiveRoomModel { Name = r.Name, Elo = r.Elo })
-            .ToList();
+
+        var usersResponse = await _userService.GetTopPlayersAsync(10000);
+        var usersDict = usersResponse.Data?.ToDictionary(u => u.Id) ?? new Dictionary<long, User>();
+
+        var model = new List<ActiveRoomModel>();
+
+        foreach (var r in rooms)
+        {
+            if (r.GuestUserId != null || r.IsMate)
+                continue;
+
+            if (r.IsFriendly)
+                continue;
+
+            if (r.OwnerUserId.HasValue && usersDict.TryGetValue(r.OwnerUserId.Value, out var owner))
+            {
+                int eloDiff = Math.Abs(currentUserElo - owner.EloRating);
+                if (eloDiff <= 150)
+                {
+                    model.Add(new ActiveRoomModel
+                    {
+                        Name = r.Name,
+                        Elo = owner.EloRating
+                    });
+                }
+            }
+        }
         return View(model);
     }
 
@@ -39,12 +69,23 @@ public class GameController : Controller
 
         long? userId = null;
         var userIdStr = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
-        if (long.TryParse(userIdStr, out var parsedId)) userId = parsedId;
+        if (long.TryParse(userIdStr, out var parsedId))
+            userId = parsedId;
+
+        short ownerElo = 100;
+        if (userId.HasValue)
+        {
+            var userResponse = await _userService.GetByIdAsync(userId.Value);
+            if (userResponse.Data != null)
+            {
+                ownerElo = userResponse.Data.EloRating;
+            }
+        }
 
         var entity = new ActiveRoom
         {
             Name = model.RoomName,
-            Elo = 100,
+            Elo = ownerElo,
             Token = token,
             OwnerUserId = userId,
             CreatedAt = DateTime.UtcNow,
@@ -52,6 +93,7 @@ public class GameController : Controller
             IsWhite = isWhite,
             IsWhiteTurn = true,
             IsMate = false,
+            IsFriendly = model.IsFriendlyRoom,
             BoardState = ChessHelper.Serialize(ChessHelper.CreateStartBoard())
         };
 
@@ -89,7 +131,8 @@ public class GameController : Controller
             Board = emptyBoard,
             MovesMatrix = new MovesType[8, 8],
             IsWhite = room.IsWhite,
-            Role = "Player"
+            Role = "Player",
+            IsFriendly = room.IsFriendly
         };
         return View("PlayGame", model);
     }

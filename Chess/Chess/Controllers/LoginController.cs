@@ -26,13 +26,23 @@ namespace Chess.Controllers
         {
             return View();
         }
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Logout()
+        {
+            await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+
+            HttpContext.Session.Clear();
+
+            return RedirectToAction("Login", "Login");
+        }
 
 
         public async Task<IActionResult> EnterUser(UserLoginModel model)
         {
             if (ModelState.IsValid)
             {
-                IBaseResponce<User> response = await userServise.GetByEmailAndPassAsync(model.Email,HelperHashCode.HashString(model.Password));
+                IBaseResponce<User> response = await userServise.GetByEmailAndPassAsync(model.Email, HelperHashCode.HashString(model.Password));
                 switch (response.Code)
                 {
                     case Domain.Enums.Enums.ResponceCodes.Ok:
@@ -63,7 +73,7 @@ namespace Chess.Controllers
             }
         }
 
-        public async Task<IActionResult> CreateNewUser(UserCreateModel model) 
+        public async Task<IActionResult> CreateNewUser(UserCreateModel model)
         {
             if (ModelState.IsValid)
             {

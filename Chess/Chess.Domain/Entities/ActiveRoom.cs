@@ -12,7 +12,7 @@ namespace Chess.Domain.Entities
         public string Name { get; set; }
         public int Elo { get; set; }
 
-        //public string Special { get; set; }
+        public bool IsFriendly { get; set; } = false;
 
         public string Token { get; set; }
         public long? OwnerUserId { get; set; }
@@ -27,7 +27,6 @@ namespace Chess.Domain.Entities
 
         public string? BoardState { get; set; }
 
-        // SignalR connection ids
         public string? WhiteConnectionId { get; set; }
         public string? BlackConnectionId { get; set; }
 

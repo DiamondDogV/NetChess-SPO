@@ -11,5 +11,7 @@ namespace Chess.Models
         public MovesType[,] MovesMatrix { get; set; }
         public bool IsWhite { get; set; }
         public string Role { get; set; }
+
+        public bool IsFriendly { get; set; }
     }
 }
